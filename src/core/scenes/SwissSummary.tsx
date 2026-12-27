@@ -3,6 +3,8 @@ import { useExam, useDigits } from '../context';
 import { FONTS } from '../theme/fonts';
 import { MathText, Tex } from '../ui/MathText';
 import { useProgress } from '../ui/motion';
+import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { useCurrentFrame } from 'remotion';
 import type { SwissSummaryProps } from './types';
 
 /**
@@ -28,6 +30,9 @@ export const SwissSummary: React.FC<SwissSummaryProps> = ({
   const footerProgress = useProgress(atFrame + 18 + items.length * 8, 14, 'swiss');
 
   const safeCols = Math.min(3, Math.max(1, columns));
+  const frame = useCurrentFrame();
+  const itemAts = items.map((it, i) => it.atFrame ?? atFrame + 10 + i * 10);
+  const activeItem = useActiveIndex(itemAts);
 
   return (
     <div
@@ -116,7 +121,7 @@ export const SwissSummary: React.FC<SwissSummaryProps> = ({
         }}
       >
         {items.map((item, idx) => (
-          <SwissGridCell key={idx} item={item} index={idx} baseFrame={atFrame + 10} />
+          <SwissGridCell key={idx} item={item} index={idx} baseFrame={atFrame + 10} state={focusStateOf(idx, activeItem, itemAts[idx], frame)} />
         ))}
       </div>
 
@@ -156,7 +161,8 @@ const SwissGridCell: React.FC<{
   item: SwissSummaryProps['items'][number];
   index: number;
   baseFrame: number;
-}> = ({ item, index, baseFrame }) => {
+  state?: 'future' | 'active' | 'past';
+}> = ({ item, index, baseFrame, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
   const d = useDigits();
@@ -167,14 +173,14 @@ const SwissGridCell: React.FC<{
     <div
       style={{
         overflow: 'hidden',
-        borderTop: `3px solid ${isHighlight ? p.accent : p.borderStrong}`,
+        borderTop: `3px solid ${state === 'active' ? p.accentAlt : isHighlight ? p.accent : p.borderStrong}`,
         backgroundColor: isHighlight ? p.accentTint : p.surface,
         padding: '22px 26px',
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        opacity: prog > 0 ? 1 : 0,
-        clipPath: `inset(0 0 ${(1 - prog) * 100}% 0)`,
+        opacity: state === 'future' ? 0.34 : prog > 0 ? focusOpacity(state) : 0,
+        clipPath: state === 'future' ? undefined : `inset(0 0 ${(1 - prog) * 100}% 0)`,
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>

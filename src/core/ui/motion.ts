@@ -1,8 +1,8 @@
 import type { CSSProperties } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 
-export const SPRING_SNAPPY = { damping: 21, stiffness: 200, mass: 0.7 } as const;
-export const SPRING_SMOOTH = { damping: 26, stiffness: 140, mass: 0.9 } as const;
+export const SPRING_SNAPPY = { damping: 28, stiffness: 150, mass: 0.8 } as const;
+export const SPRING_SMOOTH = { damping: 32, stiffness: 105, mass: 0.95 } as const;
 
 export interface Reveal {
   progress: number;
@@ -24,8 +24,8 @@ export const useReveal = (atFrame = 0, config = SPRING_SMOOTH): Reveal => {
   return {
     progress,
     opacity: interpolate(progress, [0, 0.4], [0, 1], { extrapolateRight: 'clamp' }),
-    translateY: interpolate(progress, [0, 1], [22, 0]),
-    scale: interpolate(progress, [0, 1], [0.985, 1]),
+    translateY: interpolate(progress, [0, 1], [14, 0]),
+    scale: interpolate(progress, [0, 1], [0.992, 1]),
   };
 };
 
@@ -33,7 +33,7 @@ export const useReveal = (atFrame = 0, config = SPRING_SMOOTH): Reveal => {
 export const revealStyle = (reveal: Reveal): CSSProperties => ({
   opacity: reveal.opacity,
   transform: `translateY(${reveal.translateY}px) scale(${reveal.scale})`,
-  filter: reveal.progress < 0.98 ? `blur(${(1 - reveal.progress) * 7}px)` : undefined,
+  filter: reveal.progress < 0.98 ? `blur(${(1 - reveal.progress) * 3.5}px)` : undefined,
 });
 
 /** Default stagger for progressive item lists. */

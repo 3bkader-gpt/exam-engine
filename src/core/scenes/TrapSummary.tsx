@@ -5,6 +5,8 @@ import { MathText } from '../ui/MathText';
 import { Panel, TrapIcon } from '../ui/atoms';
 import { revealStyle, staggerAt, useReveal } from '../ui/motion';
 import { uiLabels } from '../labels';
+import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { useCurrentFrame } from 'remotion';
 import type { TrapSummaryProps } from './types';
 
 /** Closing recap of the exam traps. */
@@ -14,9 +16,12 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
   const d = useDigits();
   const labels = uiLabels(config.examLanguage);
   const base = props.atFrame ?? 0;
+  const frame = useCurrentFrame();
+  const trapAts = props.traps.map((t, i) => t.atFrame ?? staggerAt(i, base + 10, 12));
+  const activeTrap = useActiveIndex(trapAts);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22, height: '100%', justifyContent: 'center' }}>
       <div
         style={{
           display: 'flex',
@@ -47,22 +52,28 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
       <div
         style={{
           display: 'grid',
+          flex: 1,
+          minHeight: 0,
+          alignContent: 'stretch',
           gridTemplateColumns: `repeat(${props.traps.length <= 2 ? Math.max(1, props.traps.length) : props.traps.length <= 4 ? 2 : 3}, minmax(0, 1fr))`,
           gap: 20,
         }}
       >
         {props.traps.map((trap, index) => {
-          const reveal = useReveal(trap.atFrame ?? staggerAt(index, base + 10, 12));
+          const reveal = useReveal(trapAts[index]);
+          const state = focusStateOf(index, activeTrap, trapAts[index], frame);
           return (
             <Panel
               key={trap.code}
               style={{
-                padding: '22px 26px',
+                padding: '30px 32px',
+                justifyContent: 'center',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 12,
-                borderTop: `4px solid ${p.trap}`,
+                borderTop: `4px solid ${state === 'active' ? p.accentAlt : p.trap}`,
                 ...revealStyle(reveal),
+                opacity: state === 'future' ? 0.34 : reveal.opacity * focusOpacity(state),
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -71,7 +82,7 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
                 </span>
                 <span style={{ fontSize: 26, fontWeight: 800, color: p.ink }}>{d(trap.title)}</span>
               </div>
-              <MathText text={trap.body} fontSize={27} lineHeight={1.5} color={p.inkSoft} />
+              <MathText text={trap.body} fontSize={30} lineHeight={1.55} color={p.inkSoft} />
             </Panel>
           );
         })}

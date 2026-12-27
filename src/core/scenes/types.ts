@@ -1,11 +1,13 @@
 export interface CoverMetaRow {
   label: string;
   value: string;
+  atFrame?: number;
 }
 
 export interface CoverStat {
   value: string;
   label: string;
+  atFrame?: number;
 }
 
 export interface ExamCoverProps {
@@ -22,7 +24,9 @@ export interface SectionBannerProps {
   index: string;
   title: string;
   subtitle?: string;
-  bullets?: string[];
+  bullets?: Array<string | { text: string; atFrame?: number }>;
+  /** Chapter roadmap: previous / current / next, shown as archival index tabs. */
+  roadmap?: Array<{ label: string; state: 'done' | 'current' | 'next' }>;
   atFrame?: number;
 }
 
@@ -201,7 +205,7 @@ export interface DefinitionBoardProps {
   /** The term being defined. Always visible, so the viewer knows what this is. */
   term: string;
   definition: string;
-  keywords?: string[];
+  keywords?: Array<string | { text: string; atFrame?: number }>;
   points?: SemanticPoint[];
   example?: string;
   trap?: string;

@@ -34,6 +34,9 @@ const skipStatic = args.includes('--hybrid');
 /** Optional minimum motion window duration (in frames) for expanded hybrid mode. */
 const motionPad = Number(getArg('motion-pad', 0));
 const srtSynced = args.includes('--srt-synced');
+/** Optional preview range: render only frames [start, end) with matching audio. */
+const rangeStart = Math.max(0, Number(getArg('start-frame', 0)));
+const rangeEnd = Math.min(Number(getArg('end-frame', Infinity)), Number.MAX_SAFE_INTEGER);
 /** One Chrome worker per logical CPU (minus one for the OS) keeps every core busy. */
 const concurrency = Number(getArg('concurrency', Math.max(4, os.cpus().length - 1)));
 /** Lower JPEG quality is faster to write and does not hurt the final H.264 output. */
@@ -66,6 +69,8 @@ if (srtSynced && pacing.violations.length > 0) {
 // 2) Audio: explicit --audio, else audio/voice.{ogg,wav,mp3}, else silent video.
 const audioCandidates = [
   getArg('audio'),
+  // Convention: audio/<exam>.{mp3,ogg,wav} beside data/<exam>.json.
+  ...['mp3', 'ogg', 'wav'].map((ext) => path.join(subject.studio, 'audio', `${exam}.${ext}`)),
   ...['voice.ogg', 'voice.wav', 'voice.mp3'].map((name) => path.join(subject.studio, 'audio', name)),
 ].filter(Boolean);
 const audioPath = audioCandidates.find((p) => fs.existsSync(p)) ?? null;
@@ -127,9 +132,15 @@ const rawWindows = extractTimelineEvents(timeline).motionWindows.map(([start, du
   start,
   motionPad > 0 ? Math.max(dur, motionPad) : dur,
 ]);
-const ranges = skipStatic
+const clipEnd = Math.min(totalFrames, rangeEnd);
+const ranges = (skipStatic
   ? mergeWindows(rawWindows, totalFrames)
-  : [[0, totalFrames - 1]];
+  : [[0, totalFrames - 1]]
+)
+  .map(([a, b]) => [Math.max(a, rangeStart), Math.min(b, clipEnd - 1)])
+  .filter(([a, b]) => b >= a);
+const clipDurationSec = (clipEnd - rangeStart) / fps;
+const clipStartSec = rangeStart / fps;
 const framesToRender = [];
 for (const [start, end] of ranges) {
   for (let frame = start; frame <= end; frame += 1) framesToRender.push(frame);
@@ -174,7 +185,7 @@ if (renderedFrames.length === 0) throw new Error('No frames were rendered');
 const lines = [];
 for (let i = 0; i < renderedFrames.length; i += 1) {
   const frame = renderedFrames[i];
-  const next = i + 1 < renderedFrames.length ? renderedFrames[i + 1] : totalFrames;
+  const next = i + 1 < renderedFrames.length ? renderedFrames[i + 1] : clipEnd;
   lines.push(`file '${frameFile.get(frame)}'`);
   lines.push(`duration ${((next - frame) / fps).toFixed(6)}`);
 }
@@ -189,14 +200,14 @@ const filter = [
   `fps=${fps}`,
   'scale=in_range=full:out_range=tv',
   'format=yuv420p',
-  `drawbox=x='${barStart}-(${barWidth}*t/${durationSec.toFixed(3)})':y=1048:w='${barWidth}*t/${durationSec.toFixed(3)}':h=4:color=${accentHex}:t=fill`,
+  `drawbox=x='${barStart}-(${barWidth}*(t+${clipStartSec.toFixed(3)})/${durationSec.toFixed(3)})':y=1048:w='${barWidth}*(t+${clipStartSec.toFixed(3)})/${durationSec.toFixed(3)}':h=4:color=${accentHex}:t=fill`,
 ].join(',');
 
 const ffmpegArgs = ['-y', '-f', 'concat', '-safe', '0', '-i', concatPath];
 if (audioPath) {
-  ffmpegArgs.push('-t', String(durationSec), '-i', audioPath);
+  ffmpegArgs.push('-ss', String(clipStartSec), '-t', String(clipDurationSec), '-i', audioPath);
 }
-ffmpegArgs.push('-vf', filter, '-r', String(fps), '-t', String(durationSec));
+ffmpegArgs.push('-vf', filter, '-r', String(fps), '-t', String(clipDurationSec));
 ffmpegArgs.push(
   '-c:v', 'h264_nvenc',
   '-preset', 'p4',
@@ -221,4 +232,4 @@ execFileSync(FFMPEG, ffmpegArgs, { stdio: 'inherit' });
 const sizeMB = (fs.statSync(outputPath).size / (1024 * 1024)).toFixed(2);
 fs.rmSync(workDir, { recursive: true, force: true });
 console.log(`\n=== DONE ===`);
-console.log(`Output: ${outputPath} (${sizeMB} MB, ${durationSec.toFixed(2)}s)`);
+console.log(`Output: ${outputPath} (${sizeMB} MB, ${clipDurationSec.toFixed(2)}s)`);

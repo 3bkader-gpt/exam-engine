@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findSubject, listSubjects, readTimeline } from './subjects.mjs';
 
-export const MAX_ALLOWED_GAP_SEC = 10.0;
-export const WARN_GAP_SEC = 8.0;
+export const MAX_ALLOWED_GAP_SEC = 6.0;
+export const WARN_GAP_SEC = 5.0;
 
 /** Collects every numeric reveal frame (`atFrame`, `answerAtFrame`, `revealAtFrame`) inside a props tree. */
 function collectAtFrames(node, out) {
@@ -42,8 +42,10 @@ export function extractTimelineEvents(timeline) {
     };
 
     addBeat(0, 32);
-    for (const beat of scene.beats ?? []) addBeat(beat, 30);
-    for (const callout of scene.callouts ?? []) addBeat(callout.atFrame, 36);
+    // Generic beats and the deprecated narration callout strip are NOT
+    // semantic events and never count toward pacing. Only real reveals
+    // and focus revisits do.
+    for (const mark of scene.focusMarks ?? []) addBeat(mark.atFrame, 30);
     const local = collectAtFrames(scene.props ?? {}, []).sort((a, b) => a - b);
     for (const frame of local) addBeat(frame, 40);
   }
@@ -63,6 +65,29 @@ const NUMERIC_YEAR = /^[0-9\u0660-\u0669]{3,4}s?(\s*[-/]\s*[0-9\u0660-\u0669]{1,
 export function validateSemantics(timeline) {
   const violations = [];
   const warnings = [];
+  const fps = timeline.fps || 30;
+  timeline.scenes.forEach((scene, i) => {
+    if ((scene.callouts ?? []).length > 0) {
+      violations.push(
+        `Scene ${scene.id}: narration callouts are deprecated (rejected as repetition); use focusMarks instead`,
+      );
+    }
+    if ((scene.beats ?? []).length > 0) {
+      warnings.push({ message: `Scene ${scene.id}: generic beats do not count as events; prefer focusMarks` });
+    }
+    if (scene.durationInFrames / fps > 60 && !(scene.focusMarks ?? []).length) {
+      warnings.push({
+        message: `Scene ${scene.id} runs ${(scene.durationInFrames / fps).toFixed(0)}s with no focus revisits`,
+      });
+    }
+    if (
+      i >= 2 &&
+      timeline.scenes[i - 1].type === scene.type &&
+      timeline.scenes[i - 2].type === scene.type
+    ) {
+      warnings.push({ message: `Scene ${scene.id}: third ${scene.type} in a row — vary the layout` });
+    }
+  });
   for (const scene of timeline.scenes) {
     const props = scene.props ?? {};
     const fail = (message) => violations.push(`Scene ${scene.id} (${scene.type}): ${message}`);
@@ -166,7 +191,7 @@ export function validateTimeline(timeline) {
   }
 
   const semantics = validateSemantics(timeline);
-  semantics.warnings.forEach((message) => warnings.push({ message }));
+  semantics.warnings.forEach((w) => warnings.push(typeof w === 'string' ? { message: w } : w));
 
   return {
     semanticViolations: semantics.violations,
@@ -210,7 +235,7 @@ export function printReport(report, label = report.id) {
       console.error(`   FAIL ${v.gapSec.toFixed(2)}s gap at ${v.startSec}s -> ${v.endSec}s`),
     );
   } else if (!report.sceneGaps.length && !(report.semanticViolations ?? []).length) {
-    console.log(`STATUS: PASS (all visual gaps <= ${MAX_ALLOWED_GAP_SEC}s, semantics OK)`);
+    console.log(`STATUS: PASS (all semantic gaps <= ${MAX_ALLOWED_GAP_SEC}s, semantics OK)`);
   }
 }
 

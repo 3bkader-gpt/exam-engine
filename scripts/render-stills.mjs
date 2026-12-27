@@ -20,6 +20,12 @@ const examFlag = args.indexOf('--exam');
 const frameFlag = args.indexOf('--frame');
 const exam = examFlag >= 0 ? args[examFlag + 1] : 'sample';
 const forcedFrame = frameFlag >= 0 ? Number(args[frameFlag + 1]) : null;
+const framesFlag = args.indexOf('--frames');
+const forcedFrames = framesFlag >= 0
+  ? args[framesFlag + 1].split(',').map((f) => Number(f.trim())).filter((f) => Number.isFinite(f))
+  : null;
+const outDirFlag = args.indexOf('--out-dir');
+const outDir = outDirFlag >= 0 ? path.resolve(args[outDirFlag + 1]) : STILLS_DIR;
 
 const targets = all || subjectFlag < 0
   ? listSubjects()
@@ -30,7 +36,7 @@ if (targets.length === 0) {
   process.exit(1);
 }
 
-fs.mkdirSync(STILLS_DIR, { recursive: true });
+fs.mkdirSync(outDir, { recursive: true });
 const bundleDir = path.join(ENGINE_ROOT, 'out', '_bundle_stills');
 
 console.log(`1) Bundling ${path.relative(process.cwd(), path.join(ENGINE_ROOT, 'src', 'index.ts'))} ...`);
@@ -54,22 +60,26 @@ for (const subject of targets) {
   });
   const inputProps = { ...probe.defaultProps, timeline };
   const composition = { ...probe, durationInFrames: timeline.totalFrames };
-  const frame = forcedFrame ?? previewFrame(timeline);
-  const output = path.join(STILLS_DIR, `${subject.subjectId}.png`);
-
-  await renderStill({
-    composition,
-    serveUrl,
-    output,
-    frame,
-    imageFormat: 'png',
-    puppeteerInstance: browser,
-    port,
-    inputProps,
-  });
-  console.log(`   ${subject.subjectId} -> ${path.basename(output)} (frame ${frame})`);
+  const frames = forcedFrames ?? [forcedFrame ?? previewFrame(timeline)];
+  for (const frame of frames) {
+    const output = path.join(
+      outDir,
+      frames.length > 1 ? `${subject.subjectId}-${exam}-${frame}.png` : `${subject.subjectId}.png`,
+    );
+    await renderStill({
+      composition,
+      serveUrl,
+      output,
+      frame,
+      imageFormat: 'png',
+      puppeteerInstance: browser,
+      port,
+      inputProps,
+    });
+    console.log(`   ${subject.subjectId} -> ${path.basename(output)} (frame ${frame})`);
+  }
 }
 
 await browser.close({ silent: true });
 fs.rmSync(bundleDir, { recursive: true, force: true });
-console.log(`\nDone. ${targets.length} still(s) in ${STILLS_DIR}`);
+console.log(`\nDone. stills in ${outDir}`);

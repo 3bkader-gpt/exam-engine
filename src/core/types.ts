@@ -79,11 +79,25 @@ interface SceneBase {
    */
   beats?: number[];
   /**
-   * Timed narration callouts: short spoken phrases that pop into the stage
-   * callout bar at their spoken word, so most of the narration lands on
-   * screen as a visual event, not only the main board elements.
+   * @deprecated Narration callout strip — rejected by Mohamed as repetition.
+   * Kept in the type so old timelines still parse; the stage no longer
+   * renders it and the validator flags any timeline that still uses it.
    */
   callouts?: SceneCallout[];
+  /** Chapter this scene belongs to (1-based), for the segmented progress rail. */
+  chapter?: { index: number; total: number; label: string };
+  /**
+   * Semantic focus revisits: at `atFrame` the spotlight returns to item
+   * `index` of the scene's main list (point/branch/row/level/step), so long
+   * narration keeps moving the viewer's eye without new cards. Counted by
+   * the pacing validator as visual events.
+   */
+  focusMarks?: FocusMark[];
+}
+
+export interface FocusMark {
+  atFrame: number;
+  index: number;
 }
 
 export interface SceneCallout {

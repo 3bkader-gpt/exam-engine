@@ -3,7 +3,6 @@ import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { useExam } from '../context';
 import { FONTS } from '../theme/fonts';
 import type { Motif } from '../theme/types';
-import type { SceneCallout } from '../types';
 import { useDigits } from '../context';
 
 const motifBackground = (motif: Motif, gridSize: number, gridLine: string): React.CSSProperties => {
@@ -64,15 +63,28 @@ const Grain: React.FC<{ opacity: number }> = ({ opacity }) => (
   </div>
 );
 
+export interface ChapterSegment {
+  index: number;
+  label: string;
+  from: number;
+  to: number;
+}
+
 export interface StageProps {
   sectionLabel?: string;
   counter?: string;
   modeTag?: string;
   hideChrome?: boolean;
-  /** Local emphasis-pulse frames for long narration stretches. */
+  /** Local emphasis frames; rendered as one slow, soft header tick fade. */
   beats?: number[];
-  /** Timed narration phrases shown in the bottom callout bar. */
-  callouts?: SceneCallout[];
+  /** Absolute frame this scene starts at, for true global progress. */
+  sceneFrom?: number;
+  /** Total frames of the whole timeline. */
+  totalFrames?: number;
+  /** Chapter segments for the segmented progress rail. */
+  chapters?: ChapterSegment[];
+  /** Current chapter (1-based) for the archival index tab. */
+  chapterIndex?: number;
   children: React.ReactNode;
 }
 
@@ -86,7 +98,10 @@ export const Stage: React.FC<StageProps> = ({
   modeTag,
   hideChrome = false,
   beats,
-  callouts,
+  sceneFrom = 0,
+  totalFrames,
+  chapters,
+  chapterIndex,
   children,
 }) => {
   const { config, theme } = useExam();
@@ -94,18 +109,14 @@ export const Stage: React.FC<StageProps> = ({
   const d = useDigits();
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
-  const progress = Math.min(1, Math.max(0, (frame + 1) / durationInFrames));
-  // Emphasis pulse: a soft accent ring expands from the header tick at each
-  // beat, so long narration stretches keep a visible rhythm.
+  // Global progress across the whole video, not just this scene.
+  const globalFrame = sceneFrom + frame;
+  const total = totalFrames ?? sceneFrom + durationInFrames;
+  const progress = Math.min(1, Math.max(0, (globalFrame + 1) / total));
+  // Beat: one slow fade of the header tick. No expanding rings, no pulsing.
   const lastBeat = (beats ?? []).filter((beat) => beat <= frame).pop();
   const beatAge = lastBeat === undefined ? Infinity : frame - lastBeat;
-  const beatProgress = Math.min(1, beatAge / 30);
-  const shownCallouts = (callouts ?? []).filter((c) => c.atFrame <= frame);
-  const activeCallout = shownCallouts[shownCallouts.length - 1];
-  const calloutAge = activeCallout ? frame - activeCallout.atFrame : Infinity;
-  const calloutIn = Math.min(1, calloutAge / 9);
-  const calloutTone =
-    activeCallout?.tone === 'warn' ? p.trap : activeCallout?.tone === 'ok' ? p.ok : p.accent;
+  const beatFade = beatAge < 45 ? 1 - beatAge / 45 : 0;
 
   return (
     <div
@@ -139,12 +150,11 @@ export const Stage: React.FC<StageProps> = ({
           position: 'absolute',
           inset: 0,
           pointerEvents: 'none',
-          background: `radial-gradient(720px 460px at ${72 + Math.sin(frame / 140) * 7}% ${16 + Math.cos(frame / 170) * 5}%, ${p.accent}26, transparent 68%), radial-gradient(640px 420px at ${14 + Math.cos(frame / 160) * 6}% ${86 + Math.sin(frame / 150) * 4}%, ${p.accentAlt}22, transparent 68%)`,
+          background: `radial-gradient(760px 480px at ${72 + Math.sin(frame / 420) * 4}% ${16 + Math.cos(frame / 480) * 3}%, ${p.accent}14, transparent 68%), radial-gradient(680px 440px at ${14 + Math.cos(frame / 460) * 3}% ${86 + Math.sin(frame / 440) * 2}%, ${p.accentAlt}12, transparent 68%)`,
         }}
       />
       {(() => {
-        const ghostMatch = (sectionLabel ?? '').match(/[0-9\u0660-\u0669]{1,2}/)?.[0];
-        const ghost = ghostMatch && parseInt(ghostMatch.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)), 10) <= 20 ? ghostMatch : undefined;
+        const ghost = chapterIndex !== undefined ? String(chapterIndex) : undefined;
         return ghost ? (
           <div
             style={{
@@ -157,7 +167,7 @@ export const Stage: React.FC<StageProps> = ({
               fontWeight: 700,
               lineHeight: 1,
               color: p.accent,
-              opacity: 0.055,
+              opacity: 0.045,
               pointerEvents: 'none',
               userSelect: 'none',
             }}
@@ -234,28 +244,33 @@ export const Stage: React.FC<StageProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div style={{ position: 'relative', width: 12, height: 26 }}>
-              <div
+            <div
+              style={{
+                width: 12,
+                height: 26,
+                backgroundColor: beatFade > 0 ? p.accentAlt : p.accent,
+                opacity: 0.75 + beatFade * 0.25,
+                borderRadius: 2,
+              }}
+            />
+            {chapterIndex !== undefined && (
+              <span
+                dir="ltr"
                 style={{
-                  position: 'absolute',
-                  inset: 0,
+                  fontFamily: FONTS.mono,
+                  fontSize: 16,
+                  fontWeight: 700,
+                  letterSpacing: 1,
+                  color: p.bg,
                   backgroundColor: p.accent,
-                  borderRadius: 2,
+                  borderRadius: 4,
+                  padding: '4px 10px',
+                  fontVariantNumeric: 'tabular-nums',
                 }}
-              />
-              {beatAge < 30 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: -6 - beatProgress * 16,
-                    border: `2px solid ${p.accent}`,
-                    borderRadius: 8,
-                    opacity: 0.65 * (1 - beatProgress),
-                    pointerEvents: 'none',
-                  }}
-                />
-              )}
-            </div>
+              >
+                KM-{String(chapterIndex).padStart(2, '0')}
+              </span>
+            )}
             <span style={{ fontSize: 21, fontWeight: 800, letterSpacing: 0.2 }}>
               {config.shortLabel}
             </span>
@@ -304,31 +319,13 @@ export const Stage: React.FC<StageProps> = ({
         </div>
       )}
 
-      {beatAge < 36 && (
-        <div
-          style={{
-            position: 'absolute',
-            zIndex: 6,
-            top: 78,
-            height: 3,
-            width: `${beatProgress * 100}%`,
-            backgroundColor: p.accentAlt,
-            opacity: 0.85 * (1 - beatProgress),
-            marginLeft: config.direction === 'ltr' ? 0 : 'auto',
-            marginRight: config.direction === 'ltr' ? 'auto' : 0,
-            left: config.direction === 'ltr' ? 0 : undefined,
-            right: config.direction === 'ltr' ? undefined : 0,
-            pointerEvents: 'none',
-          }}
-        />
-      )}
 
       <div
         style={{
           position: 'relative',
           zIndex: 4,
           flex: 1,
-          padding: callouts?.length ? '26px 64px 118px 64px' : '26px 64px 42px 64px',
+          padding: '26px 64px 58px 64px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'stretch',
@@ -338,63 +335,6 @@ export const Stage: React.FC<StageProps> = ({
         {children}
       </div>
 
-      {activeCallout && (
-        <div
-          style={{
-            position: 'absolute',
-            zIndex: 7,
-            left: 64,
-            right: 64,
-            bottom: 34,
-            display: 'flex',
-            justifyContent: 'center',
-            pointerEvents: 'none',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 14,
-              maxWidth: 1500,
-              padding: '12px 26px',
-              backgroundColor: p.surface,
-              border: `2px solid ${calloutTone}`,
-              borderRadius: Math.max(8, theme.radius + 6),
-              boxShadow: `0 14px 34px -16px ${p.shadow}`,
-              opacity: calloutIn,
-              transform: `translateY(${(1 - calloutIn) * 26}px) scale(${0.96 + calloutIn * 0.04})`,
-            }}
-          >
-            <span
-              style={{
-                width: 12,
-                height: 12,
-                borderRadius: '50%',
-                backgroundColor: calloutTone,
-                flexShrink: 0,
-                transform: `scale(${1 + Math.max(0, 1 - calloutAge / 18) * 0.9})`,
-              }}
-            />
-            <span style={{ fontSize: 30, fontWeight: 800, color: p.ink, lineHeight: 1.35 }}>
-              {activeCallout.text}
-            </span>
-            <span
-              style={{
-                fontFamily: FONTS.mono,
-                fontSize: 17,
-                fontWeight: 700,
-                color: calloutTone,
-                fontVariantNumeric: 'tabular-nums',
-                flexShrink: 0,
-              }}
-            >
-              {d(String(shownCallouts.length))}/{d(String(callouts?.length ?? 0))}
-            </span>
-          </div>
-        </div>
-      )}
-
       {!hideChrome && (
         <div
           style={{
@@ -402,21 +342,58 @@ export const Stage: React.FC<StageProps> = ({
             zIndex: 5,
             left: 64,
             right: 64,
-            bottom: 20,
-            height: 4,
-            backgroundColor: p.border,
-            overflow: 'hidden',
+            bottom: 16,
+            display: 'flex',
+            gap: 10,
+            direction: 'rtl',
           }}
         >
-          <div
-            style={{
-              width: `${progress * 100}%`,
-              height: '100%',
-              backgroundColor: p.accent,
-              marginLeft: config.direction === 'ltr' ? 0 : 'auto',
-              marginRight: config.direction === 'ltr' ? 'auto' : 0,
-            }}
-          />
+          {(chapters && chapters.length > 0
+            ? chapters
+            : [{ index: 1, label: '', from: 0, to: total }]
+          ).map((segment) => {
+            const segProgress = Math.min(
+              1,
+              Math.max(0, (globalFrame - segment.from) / Math.max(1, segment.to - segment.from)),
+            );
+            const isCurrent = chapterIndex === segment.index;
+            return (
+              <div key={segment.index} style={{ flex: segment.to - segment.from, minWidth: 0 }}>
+                <div
+                  style={{
+                    height: 5,
+                    backgroundColor: p.border,
+                    borderRadius: 99,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${segProgress * 100}%`,
+                      height: '100%',
+                      backgroundColor: isCurrent ? p.accentAlt : p.accent,
+                      marginLeft: 'auto',
+                    }}
+                  />
+                </div>
+                {segment.label && (
+                  <div
+                    style={{
+                      marginTop: 5,
+                      fontSize: 14,
+                      fontWeight: isCurrent ? 800 : 600,
+                      color: isCurrent ? p.ink : p.inkMuted,
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}
+                  >
+                    {segment.label}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

@@ -4,6 +4,8 @@ import { FONTS } from '../theme/fonts';
 import { MathText } from '../ui/MathText';
 import { RuleTicks } from '../ui/atoms';
 import { revealStyle, staggerAt, useReveal } from '../ui/motion';
+import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { useCurrentFrame } from 'remotion';
 import type { ExamCoverProps } from './types';
 
 /**
@@ -21,9 +23,13 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
   const subtitle = useReveal(base + 12);
   const meta = useReveal(base + 20);
   const stats = useReveal(base + 34);
+  const frame = useCurrentFrame();
+  const metaAts = props.meta.map((row, i) => row.atFrame ?? staggerAt(i, base + 24, 7));
+  const statAts = (props.stats ?? []).map((stat, i) => stat.atFrame ?? base + 34 + i * 10);
+  const activeCoverItem = useActiveIndex([...metaAts, ...statAts]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 30 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 30, height: '100%', justifyContent: 'center' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, ...revealStyle(eyebrow) }}>
         <span style={{ width: 34, height: 2, backgroundColor: p.accent }} />
         <span
@@ -70,7 +76,8 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
         }}
       >
         {props.meta.map((row, index) => {
-          const reveal = useReveal(staggerAt(index, base + 24, 7));
+          const reveal = useReveal(metaAts[index]);
+          const state = focusStateOf(index, activeCoverItem, metaAts[index], frame);
           return (
             <div
               key={row.label}
@@ -78,9 +85,11 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 5,
-                borderTop: `1px solid ${p.border}`,
+                borderTop: `2px solid ${state === 'active' ? p.accentAlt : p.border}`,
                 paddingTop: 10,
                 ...revealStyle(reveal),
+                opacity: state === 'future' ? 0.45 : reveal.opacity * focusOpacity(state),
+                filter: state === 'future' ? undefined : revealStyle(reveal).filter,
               }}
             >
               <span style={{ fontSize: 15, fontWeight: 600, color: p.inkMuted }}>{row.label}</span>
@@ -99,17 +108,22 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
             ...revealStyle(stats),
           }}
         >
-          {props.stats.map((stat, index) => (
+          {props.stats.map((stat, index) => {
+            const statReveal = useReveal(statAts[index]);
+            const statState = focusStateOf(props.meta.length + index, activeCoverItem, statAts[index], frame);
+            return (
             <div
               key={stat.label}
               style={{
+                ...revealStyle(statReveal),
                 display: 'flex',
                 alignItems: 'baseline',
                 gap: 10,
                 padding: '10px 18px',
                 borderRadius: theme.radius,
                 backgroundColor: index === 0 ? p.accentTint : p.surface,
-                border: `1px solid ${index === 0 ? p.accentBorder : p.border}`,
+                border: `1.5px solid ${statState === 'active' ? p.accentAlt : index === 0 ? p.accentBorder : p.border}`,
+                opacity: statState === 'future' ? 0.4 : statReveal.opacity * focusOpacity(statState),
               }}
             >
               <span
@@ -125,7 +139,8 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
               </span>
               <span style={{ fontSize: 17, fontWeight: 600, color: p.inkSoft }}>{stat.label}</span>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

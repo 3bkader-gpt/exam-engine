@@ -16,13 +16,16 @@
     "@fontsource/alexandria": "^6.0.1",
     "@fontsource/ibm-plex-mono": "^6.0.1",
     "@fontsource/ibm-plex-sans-arabic": "^6.0.0",
-    "@remotion/bundler": "^4.0.242",
-    "@remotion/cli": "^4.0.242",
-    "@remotion/renderer": "^4.0.242",
+    "@remotion/bundler": "4.0.242",
+    "@remotion/cli": "4.0.242",
+    "@remotion/layout-utils": "4.0.242",
+    "@remotion/paths": "4.0.242",
+    "@remotion/renderer": "4.0.242",
     "katex": "^0.16.11",
+    "lucide-react": "1.96.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "remotion": "^4.0.242"
+    "remotion": "4.0.242"
   },
   "devDependencies": {
     "@types/katex": "^0.16.7",
