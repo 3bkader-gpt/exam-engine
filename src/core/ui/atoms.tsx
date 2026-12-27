@@ -30,7 +30,8 @@ export const NumberChip: React.FC<{
         height: size,
         padding: `0 ${size * 0.22}px`,
         borderRadius: theme.radius,
-        backgroundColor: colors.bg,
+        background: `linear-gradient(145deg, ${colors.bg}, ${colors.bg}CC)`,
+        boxShadow: `0 10px 22px -12px ${p.shadow}, inset 0 1px 0 rgba(255,255,255,0.35)`,
         color: colors.fg,
         fontFamily: FONTS.mono,
         fontSize: size * 0.48,
@@ -169,9 +170,9 @@ export const Panel: React.FC<{
   const { theme } = useExam();
   const p = theme.palette;
   const variants = {
-    surface: { backgroundColor: p.surface, border: `1px solid ${p.border}`, color: p.ink },
-    paper: { backgroundColor: p.paper, border: `1px solid ${p.paperBorder}`, color: p.paperInk },
-    quiet: { backgroundColor: p.surfaceAlt, border: `1px solid ${p.border}`, color: p.ink },
+    surface: { background: `linear-gradient(165deg, ${p.surface}, ${p.surfaceAlt})`, border: `1px solid ${p.border}`, color: p.ink },
+    paper: { background: `linear-gradient(165deg, ${p.paper}, ${p.surfaceAlt})`, border: `1px solid ${p.paperBorder}`, color: p.paperInk },
+    quiet: { background: `linear-gradient(165deg, ${p.surfaceAlt}, ${p.bgSubtle})`, border: `1px solid ${p.border}`, color: p.ink },
   } as const;
 
   return (
@@ -179,7 +180,7 @@ export const Panel: React.FC<{
       dir={dir}
       style={{
         borderRadius: theme.radius,
-        boxShadow: `0 18px 40px -28px ${p.shadow}`,
+        boxShadow: `0 30px 60px -32px ${p.shadow}, 0 8px 20px -14px ${p.shadow}, inset 0 1px 0 rgba(255,255,255,0.55)`,
         boxSizing: 'border-box',
         ...variants[variant],
         ...style,

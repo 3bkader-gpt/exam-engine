@@ -134,6 +134,38 @@ export const Stage: React.FC<StageProps> = ({
           pointerEvents: 'none',
         }}
       />
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          pointerEvents: 'none',
+          background: `radial-gradient(720px 460px at ${72 + Math.sin(frame / 140) * 7}% ${16 + Math.cos(frame / 170) * 5}%, ${p.accent}26, transparent 68%), radial-gradient(640px 420px at ${14 + Math.cos(frame / 160) * 6}% ${86 + Math.sin(frame / 150) * 4}%, ${p.accentAlt}22, transparent 68%)`,
+        }}
+      />
+      {(() => {
+        const ghostMatch = (sectionLabel ?? '').match(/[0-9\u0660-\u0669]{1,2}/)?.[0];
+        const ghost = ghostMatch && parseInt(ghostMatch.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)), 10) <= 20 ? ghostMatch : undefined;
+        return ghost ? (
+          <div
+            style={{
+              position: 'absolute',
+              zIndex: 1,
+              bottom: -70,
+              insetInlineEnd: 6,
+              fontFamily: FONTS.mono,
+              fontSize: 430,
+              fontWeight: 700,
+              lineHeight: 1,
+              color: p.accent,
+              opacity: 0.055,
+              pointerEvents: 'none',
+              userSelect: 'none',
+            }}
+          >
+            {ghost}
+          </div>
+        ) : null;
+      })()}
       {theme.grain > 0 && theme.motif !== 'swiss' && <Grain opacity={theme.grain} />}
 
       {theme.motif === 'chalkboard' && (
