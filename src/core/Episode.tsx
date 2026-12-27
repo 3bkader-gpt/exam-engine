@@ -37,7 +37,7 @@ export const ExamEpisode: React.FC<ExamEpisodeProps> = ({ config, theme, timelin
   <ExamProvider config={config} theme={theme}>
     {timeline.scenes.map((scene) => (
       <Sequence key={scene.id} from={scene.from} durationInFrames={scene.durationInFrames}>
-        <Stage sectionLabel={scene.sectionLabel} counter={scene.counter} modeTag={scene.modeTag} beats={scene.beats}>
+        <Stage sectionLabel={scene.sectionLabel} counter={scene.counter} modeTag={scene.modeTag} beats={scene.beats} callouts={scene.callouts}>
           {scene.type === 'exam-cover' && <ExamCover {...scene.props} />}
           {scene.type === 'section-banner' && <SectionBanner {...scene.props} />}
           {scene.type === 'mcq-arena' && <McqArena {...scene.props} />}

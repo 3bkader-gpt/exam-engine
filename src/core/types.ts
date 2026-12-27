@@ -78,6 +78,19 @@ interface SceneBase {
    * holds one idea for a while still moves. Counted by the pacing validator.
    */
   beats?: number[];
+  /**
+   * Timed narration callouts: short spoken phrases that pop into the stage
+   * callout bar at their spoken word, so most of the narration lands on
+   * screen as a visual event, not only the main board elements.
+   */
+  callouts?: SceneCallout[];
+}
+
+export interface SceneCallout {
+  text: string;
+  /** Local frame where the phrase is spoken. */
+  atFrame: number;
+  tone?: 'accent' | 'warn' | 'ok';
 }
 
 export type ExamSceneSpec =

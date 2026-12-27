@@ -43,6 +43,7 @@ export function extractTimelineEvents(timeline) {
 
     addBeat(0, 32);
     for (const beat of scene.beats ?? []) addBeat(beat, 30);
+    for (const callout of scene.callouts ?? []) addBeat(callout.atFrame, 36);
     const local = collectAtFrames(scene.props ?? {}, []).sort((a, b) => a - b);
     for (const frame of local) addBeat(frame, 40);
   }
