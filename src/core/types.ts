@@ -7,6 +7,13 @@ import type {
   TrapSummaryProps,
   EvidenceBoardProps,
   SwissSummaryProps,
+  DefinitionBoardProps,
+  TreeBoardProps,
+  TimelineBoardProps,
+  ComparisonBoardProps,
+  ThinkQuestionProps,
+  PyramidBoardProps,
+  ProcessBoardProps,
 } from './scenes/types';
 
 /** How digits are drawn in all UI chrome (question numbers, counters, timers, scores). */
@@ -23,7 +30,14 @@ export type SceneType =
   | 'essay-sheet'
   | 'trap-summary'
   | 'evidence-board'
-  | 'swiss-summary';
+  | 'swiss-summary'
+  | 'definition-board'
+  | 'tree-board'
+  | 'timeline-board'
+  | 'comparison-board'
+  | 'think-question'
+  | 'pyramid-board'
+  | 'process-board';
 
 export interface SubjectConfig {
   /** Two digit id, matches the workspace folder prefix: '01' .. '11'. */
@@ -59,6 +73,11 @@ interface SceneBase {
   counter?: string;
   /** Small tag in the header, e.g. "اختيار من متعدد". */
   modeTag?: string;
+  /**
+   * Local frames for emphasis pulses during long narration, so a scene that
+   * holds one idea for a while still moves. Counted by the pacing validator.
+   */
+  beats?: number[];
 }
 
 export type ExamSceneSpec =
@@ -69,7 +88,14 @@ export type ExamSceneSpec =
   | (SceneBase & { type: 'essay-sheet'; props: EssaySheetProps })
   | (SceneBase & { type: 'trap-summary'; props: TrapSummaryProps })
   | (SceneBase & { type: 'evidence-board'; props: EvidenceBoardProps })
-  | (SceneBase & { type: 'swiss-summary'; props: SwissSummaryProps });
+  | (SceneBase & { type: 'swiss-summary'; props: SwissSummaryProps })
+  | (SceneBase & { type: 'definition-board'; props: DefinitionBoardProps })
+  | (SceneBase & { type: 'tree-board'; props: TreeBoardProps })
+  | (SceneBase & { type: 'timeline-board'; props: TimelineBoardProps })
+  | (SceneBase & { type: 'comparison-board'; props: ComparisonBoardProps })
+  | (SceneBase & { type: 'think-question'; props: ThinkQuestionProps })
+  | (SceneBase & { type: 'pyramid-board'; props: PyramidBoardProps })
+  | (SceneBase & { type: 'process-board'; props: ProcessBoardProps });
 
 export interface TimelineSpec {
   id: string;

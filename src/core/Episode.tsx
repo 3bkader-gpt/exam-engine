@@ -13,6 +13,13 @@ import {
   TrapSummary,
   EvidenceBoard,
   SwissSummary,
+  DefinitionBoard,
+  TreeBoard,
+  TimelineBoard,
+  ComparisonBoard,
+  ThinkQuestion,
+  PyramidBoard,
+  ProcessBoard,
 } from './scenes';
 
 export interface ExamEpisodeProps {
@@ -30,7 +37,7 @@ export const ExamEpisode: React.FC<ExamEpisodeProps> = ({ config, theme, timelin
   <ExamProvider config={config} theme={theme}>
     {timeline.scenes.map((scene) => (
       <Sequence key={scene.id} from={scene.from} durationInFrames={scene.durationInFrames}>
-        <Stage sectionLabel={scene.sectionLabel} counter={scene.counter} modeTag={scene.modeTag}>
+        <Stage sectionLabel={scene.sectionLabel} counter={scene.counter} modeTag={scene.modeTag} beats={scene.beats}>
           {scene.type === 'exam-cover' && <ExamCover {...scene.props} />}
           {scene.type === 'section-banner' && <SectionBanner {...scene.props} />}
           {scene.type === 'mcq-arena' && <McqArena {...scene.props} />}
@@ -39,6 +46,13 @@ export const ExamEpisode: React.FC<ExamEpisodeProps> = ({ config, theme, timelin
           {scene.type === 'trap-summary' && <TrapSummary {...scene.props} />}
           {scene.type === 'evidence-board' && <EvidenceBoard {...scene.props} />}
           {scene.type === 'swiss-summary' && <SwissSummary {...scene.props} />}
+          {scene.type === 'definition-board' && <DefinitionBoard {...scene.props} />}
+          {scene.type === 'tree-board' && <TreeBoard {...scene.props} />}
+          {scene.type === 'timeline-board' && <TimelineBoard {...scene.props} />}
+          {scene.type === 'comparison-board' && <ComparisonBoard {...scene.props} />}
+          {scene.type === 'think-question' && <ThinkQuestion {...scene.props} />}
+          {scene.type === 'pyramid-board' && <PyramidBoard {...scene.props} />}
+          {scene.type === 'process-board' && <ProcessBoard {...scene.props} />}
         </Stage>
       </Sequence>
     ))}

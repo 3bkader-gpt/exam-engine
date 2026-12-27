@@ -24,7 +24,10 @@ _exam-engine/                      # engine (the only node_modules)
       ui/atoms.tsx                 # NumberChip, TrapCallout, RepeatBadge, Panel
       ui/motion.ts                 # useReveal (spring, atFrame based)
       scenes/                      # exam-cover, section-banner, mcq-arena,
-                                   # math-board, essay-sheet, trap-summary
+                                   # math-board, essay-sheet, trap-summary,
+                                   # evidence-board, swiss-summary, and the
+                                   # semantic boards (definition, tree,
+                                   # timeline, comparison, think-question)
   scripts/
     subjects.mjs                   # discovers 0*/امتحانات_سابقه/exam-studio
     chrome.mjs                     # CHROME_PATH -> standard Windows paths
@@ -79,7 +82,10 @@ Nothing outside `_exam-engine/` has a `node_modules`. All paths come from `scrip
       "counter": "س 1 / 20",      // digits converted by the subject config
       "modeTag": "حل كامل الدرجة",
       "type": "math-board",       // exam-cover | section-banner | mcq-arena |
-                                  // math-board | essay-sheet | trap-summary
+                                  // math-board | essay-sheet | trap-summary |
+                                  // definition-board | tree-board |
+                                  // timeline-board | comparison-board |
+                                  // think-question
       "props": { /* type-specific */ }
     }
   ]
@@ -106,6 +112,12 @@ config decides what the viewer sees.
   one inline sentence.
 - `essay-sheet`: `questionNumber`, `prompt`, `rubric[{title,points[{text,atFrame}]}]`, `modelAnswer`, `marks`.
 - `trap-summary`: `title`, `traps[{code,title,body,atFrame}]`, `closing`.
+- Semantic boards for theory-heavy material — see `docs/SEMANTIC_SCENES.md`:
+  `definition-board` (`term`, `definition`, `keywords[]`, numbered `points[]`),
+  `tree-board` (`root`, 2–4 connected `branches[]`), `timeline-board`
+  (`events[{year,title,body}]`, numeric years only), `comparison-board`
+  (`columns[]`, numbered `rows[{label,cells[]}]`), and `think-question`
+  (countdown; the answer is not rendered until the thinking window ends).
 
 ### Dual-pane rule (subjects 01–06)
 
@@ -210,7 +222,8 @@ node scripts/smart-render.mjs --subject 01 --exam sample --audio path/to/voice.o
 Steps:
 
 1. pacing gate — a gap above 10 s, or a broken scene run, blocks the render;
-2. frames render to `out/_frames_<id>_<exam>/`;
+2. every frame renders (full render is the default; `--hybrid` opts back into
+   skipping static stretches) to `out/_frames_<id>_<exam>/`;
 3. system `ffmpeg` (or `FFMPEG_PATH`) encodes with `h264_nvenc` and draws the accent progress bar;
 4. audio comes from `--audio` or `audio/voice.{ogg,wav,mp3}`, else the video is silent;
 5. output goes to `--out` or `<studio>/out/<exam>.mp4`.

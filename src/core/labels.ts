@@ -21,6 +21,18 @@ export interface UiLabels {
   questionChoices: string;
   quickSolution: string;
   answer: string;
+  definition: string;
+  keyPoints: string;
+  example: string;
+  tree: string;
+  timeline: string;
+  comparison: string;
+  criterion: string;
+  think: string;
+  thinkHint: string;
+  answerHidden: string;
+  pyramid: string;
+  process: string;
 }
 
 const AR: UiLabels = {
@@ -44,6 +56,18 @@ const AR: UiLabels = {
   questionChoices: 'السؤال والاختيارات',
   quickSolution: 'خطوات الحل السريع',
   answer: 'الإجابة',
+  definition: 'تعريف',
+  keyPoints: 'أهم النقاط',
+  example: 'مثال',
+  tree: 'شجرة / تفريع',
+  timeline: 'خط زمني',
+  comparison: 'مقارنة',
+  criterion: 'وجه المقارنة',
+  think: 'سؤال / فكّر معايا',
+  thinkHint: 'فكّر قبل ما الإجابة تظهر',
+  answerHidden: 'الإجابة مخفية دلوقتي',
+  pyramid: 'هرم / مستويات',
+  process: 'عمليات بالترتيب',
 };
 
 const EN: UiLabels = {
@@ -67,6 +91,18 @@ const EN: UiLabels = {
   questionChoices: 'Question & Choices',
   quickSolution: 'Quick Solution',
   answer: 'Answer',
+  definition: 'Definition',
+  keyPoints: 'Key points',
+  example: 'Example',
+  tree: 'Branching tree',
+  timeline: 'Timeline',
+  comparison: 'Comparison',
+  criterion: 'Criterion',
+  think: 'Question / think',
+  thinkHint: 'Think before the answer appears',
+  answerHidden: 'The answer is hidden for now',
+  pyramid: 'Pyramid / levels',
+  process: 'Process steps',
 };
 
 export const uiLabels = (language: ExamLanguage): UiLabels => (language === 'en' ? EN : AR);

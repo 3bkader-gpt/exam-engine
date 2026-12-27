@@ -68,6 +68,8 @@ export interface StageProps {
   counter?: string;
   modeTag?: string;
   hideChrome?: boolean;
+  /** Local emphasis-pulse frames for long narration stretches. */
+  beats?: number[];
   children: React.ReactNode;
 }
 
@@ -80,6 +82,7 @@ export const Stage: React.FC<StageProps> = ({
   counter,
   modeTag,
   hideChrome = false,
+  beats,
   children,
 }) => {
   const { config, theme } = useExam();
@@ -88,6 +91,11 @@ export const Stage: React.FC<StageProps> = ({
   const frame = useCurrentFrame();
   const { durationInFrames } = useVideoConfig();
   const progress = Math.min(1, Math.max(0, (frame + 1) / durationInFrames));
+  // Emphasis pulse: a soft accent ring expands from the header tick at each
+  // beat, so long narration stretches keep a visible rhythm.
+  const lastBeat = (beats ?? []).filter((beat) => beat <= frame).pop();
+  const beatAge = lastBeat === undefined ? Infinity : frame - lastBeat;
+  const beatProgress = Math.min(1, beatAge / 30);
 
   return (
     <div
@@ -173,9 +181,9 @@ export const Stage: React.FC<StageProps> = ({
           style={{
             position: 'relative',
             zIndex: 5,
-            height: 84,
+            height: 78,
             flexShrink: 0,
-            padding: '0 84px',
+            padding: '0 64px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -184,14 +192,28 @@ export const Stage: React.FC<StageProps> = ({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            <div
-              style={{
-                width: 12,
-                height: 26,
-                backgroundColor: p.accent,
-                borderRadius: 2,
-              }}
-            />
+            <div style={{ position: 'relative', width: 12, height: 26 }}>
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  backgroundColor: p.accent,
+                  borderRadius: 2,
+                }}
+              />
+              {beatAge < 30 && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: -6 - beatProgress * 16,
+                    border: `2px solid ${p.accent}`,
+                    borderRadius: 8,
+                    opacity: 0.65 * (1 - beatProgress),
+                    pointerEvents: 'none',
+                  }}
+                />
+              )}
+            </div>
             <span style={{ fontSize: 21, fontWeight: 800, letterSpacing: 0.2 }}>
               {config.shortLabel}
             </span>
@@ -245,10 +267,10 @@ export const Stage: React.FC<StageProps> = ({
           position: 'relative',
           zIndex: 4,
           flex: 1,
-          padding: '32px 84px 50px 84px',
+          padding: '26px 64px 42px 64px',
           display: 'flex',
           flexDirection: 'column',
-          justifyContent: 'center',
+          justifyContent: 'stretch',
           minHeight: 0,
         }}
       >
@@ -260,9 +282,9 @@ export const Stage: React.FC<StageProps> = ({
           style={{
             position: 'absolute',
             zIndex: 5,
-            left: 84,
-            right: 84,
-            bottom: 26,
+            left: 64,
+            right: 64,
+            bottom: 20,
             height: 4,
             backgroundColor: p.border,
             overflow: 'hidden',
