@@ -737,10 +737,12 @@ const ProcessStepCard: React.FC<{
   index: number;
   total: number;
   fallbackAtFrame: number;
-}> = ({ step, index, total, fallbackAtFrame }) => {
+  nextAtFrame?: number;
+}> = ({ step, index, total, fallbackAtFrame, nextAtFrame }) => {
   const { theme } = useExam();
   const p = theme.palette;
   const reveal = useReveal(step.atFrame ?? fallbackAtFrame);
+  const arrowReveal = useReveal(nextAtFrame ?? (step.atFrame ?? fallbackAtFrame));
   return (
     <div style={{ flex: 1, display: 'flex', alignItems: 'stretch', gap: 14, minWidth: 0 }}>
       <Panel
@@ -788,6 +790,7 @@ const ProcessStepCard: React.FC<{
             color: p.accent,
             transform: 'scaleX(-1)',
             flexShrink: 0,
+            opacity: arrowReveal.opacity,
           }}
         >
           ➜
@@ -807,15 +810,22 @@ export const ProcessBoard: React.FC<ProcessBoardProps> = (props) => {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 30, height: '100%' }}>
       <BoardTitle eyebrow={props.eyebrow ?? labels.process} title={props.title} subtitle={props.subtitle} atFrame={base} />
       <div style={{ display: 'flex', gap: 14, flex: 1, minHeight: 0, alignItems: 'stretch' }}>
-        {steps.map((step, index) => (
-          <ProcessStepCard
-            key={step.title}
-            step={step}
-            index={index}
-            total={steps.length}
-            fallbackAtFrame={base + 30 + index * 40}
-          />
-        ))}
+        {steps.map((step, index) => {
+          const nextStep = steps[index + 1];
+          const nextAtFrame = nextStep
+            ? (nextStep.atFrame ?? base + 30 + (index + 1) * 40)
+            : undefined;
+          return (
+            <ProcessStepCard
+              key={step.title}
+              step={step}
+              index={index}
+              total={steps.length}
+              fallbackAtFrame={base + 30 + index * 40}
+              nextAtFrame={nextAtFrame}
+            />
+          );
+        })}
       </div>
       {props.trap && <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />}
     </div>
