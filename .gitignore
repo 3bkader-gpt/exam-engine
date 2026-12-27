@@ -1,0 +1,10 @@
+node_modules/
+out/
+stills-preview/
+public/crops/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+tmp/

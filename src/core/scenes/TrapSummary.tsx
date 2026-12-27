@@ -1,0 +1,99 @@
+import React from 'react';
+import { useExam, useDigits } from '../context';
+import { FONTS } from '../theme/fonts';
+import { MathText } from '../ui/MathText';
+import { Panel, TrapIcon } from '../ui/atoms';
+import { revealStyle, staggerAt, useReveal } from '../ui/motion';
+import { uiLabels } from '../labels';
+import type { TrapSummaryProps } from './types';
+
+/** Closing recap of the exam traps. */
+export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
+  const { theme, config } = useExam();
+  const p = theme.palette;
+  const d = useDigits();
+  const labels = uiLabels(config.examLanguage);
+  const base = props.atFrame ?? 0;
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: 6,
+          ...revealStyle(useReveal(base)),
+        }}
+      >
+        <span
+          style={{
+            fontSize: 18,
+            fontWeight: 800,
+            letterSpacing: 1,
+            color: p.trap,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 8,
+          }}
+        >
+          <TrapIcon size={19} color={p.trap} /> {labels.recap}
+        </span>
+        <div style={{ fontFamily: FONTS.display, fontSize: 46, fontWeight: 800, lineHeight: 1.2 }}>
+          {d(props.title)}
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: `repeat(${props.traps.length <= 2 ? Math.max(1, props.traps.length) : props.traps.length <= 4 ? 2 : 3}, minmax(0, 1fr))`,
+          gap: 20,
+        }}
+      >
+        {props.traps.map((trap, index) => {
+          const reveal = useReveal(trap.atFrame ?? staggerAt(index, base + 10, 12));
+          return (
+            <Panel
+              key={trap.code}
+              style={{
+                padding: '22px 26px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 12,
+                borderTop: `4px solid ${p.trap}`,
+                ...revealStyle(reveal),
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span style={{ fontFamily: FONTS.mono, fontSize: 24, fontWeight: 800, color: p.trap }}>
+                  {d(trap.code)}
+                </span>
+                <span style={{ fontSize: 26, fontWeight: 800, color: p.ink }}>{d(trap.title)}</span>
+              </div>
+              <MathText text={trap.body} fontSize={27} lineHeight={1.5} color={p.inkSoft} />
+            </Panel>
+          );
+        })}
+      </div>
+
+      {props.closing && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 14,
+            backgroundColor: p.accentTint,
+            border: `1px solid ${p.accentBorder}`,
+            borderRadius: theme.radius,
+            padding: '18px 24px',
+            ...revealStyle(useReveal(base + 70)),
+          }}
+        >
+          <span style={{ width: 32, height: 3, backgroundColor: p.accent }} />
+          <span style={{ fontSize: 26, fontWeight: 700 }}>{d(props.closing)}</span>
+        </div>
+      )}
+    </div>
+  );
+};
