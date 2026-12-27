@@ -3,6 +3,7 @@ import { useCurrentFrame, useVideoConfig } from 'remotion';
 import { useExam } from '../context';
 import { FONTS } from '../theme/fonts';
 import type { Motif } from '../theme/types';
+import type { SceneCallout } from '../types';
 import { useDigits } from '../context';
 
 const motifBackground = (motif: Motif, gridSize: number, gridLine: string): React.CSSProperties => {
@@ -70,6 +71,8 @@ export interface StageProps {
   hideChrome?: boolean;
   /** Local emphasis-pulse frames for long narration stretches. */
   beats?: number[];
+  /** Timed narration phrases shown in the bottom callout bar. */
+  callouts?: SceneCallout[];
   children: React.ReactNode;
 }
 
@@ -83,6 +86,7 @@ export const Stage: React.FC<StageProps> = ({
   modeTag,
   hideChrome = false,
   beats,
+  callouts,
   children,
 }) => {
   const { config, theme } = useExam();
@@ -96,6 +100,12 @@ export const Stage: React.FC<StageProps> = ({
   const lastBeat = (beats ?? []).filter((beat) => beat <= frame).pop();
   const beatAge = lastBeat === undefined ? Infinity : frame - lastBeat;
   const beatProgress = Math.min(1, beatAge / 30);
+  const shownCallouts = (callouts ?? []).filter((c) => c.atFrame <= frame);
+  const activeCallout = shownCallouts[shownCallouts.length - 1];
+  const calloutAge = activeCallout ? frame - activeCallout.atFrame : Infinity;
+  const calloutIn = Math.min(1, calloutAge / 9);
+  const calloutTone =
+    activeCallout?.tone === 'warn' ? p.trap : activeCallout?.tone === 'ok' ? p.ok : p.accent;
 
   return (
     <div
@@ -262,12 +272,31 @@ export const Stage: React.FC<StageProps> = ({
         </div>
       )}
 
+      {beatAge < 36 && (
+        <div
+          style={{
+            position: 'absolute',
+            zIndex: 6,
+            top: 78,
+            height: 3,
+            width: `${beatProgress * 100}%`,
+            backgroundColor: p.accentAlt,
+            opacity: 0.85 * (1 - beatProgress),
+            marginLeft: config.direction === 'ltr' ? 0 : 'auto',
+            marginRight: config.direction === 'ltr' ? 'auto' : 0,
+            left: config.direction === 'ltr' ? 0 : undefined,
+            right: config.direction === 'ltr' ? undefined : 0,
+            pointerEvents: 'none',
+          }}
+        />
+      )}
+
       <div
         style={{
           position: 'relative',
           zIndex: 4,
           flex: 1,
-          padding: '26px 64px 42px 64px',
+          padding: callouts?.length ? '26px 64px 118px 64px' : '26px 64px 42px 64px',
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'stretch',
@@ -276,6 +305,63 @@ export const Stage: React.FC<StageProps> = ({
       >
         {children}
       </div>
+
+      {activeCallout && (
+        <div
+          style={{
+            position: 'absolute',
+            zIndex: 7,
+            left: 64,
+            right: 64,
+            bottom: 34,
+            display: 'flex',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 14,
+              maxWidth: 1500,
+              padding: '12px 26px',
+              backgroundColor: p.surface,
+              border: `2px solid ${calloutTone}`,
+              borderRadius: Math.max(8, theme.radius + 6),
+              boxShadow: `0 14px 34px -16px ${p.shadow}`,
+              opacity: calloutIn,
+              transform: `translateY(${(1 - calloutIn) * 26}px) scale(${0.96 + calloutIn * 0.04})`,
+            }}
+          >
+            <span
+              style={{
+                width: 12,
+                height: 12,
+                borderRadius: '50%',
+                backgroundColor: calloutTone,
+                flexShrink: 0,
+                transform: `scale(${1 + Math.max(0, 1 - calloutAge / 18) * 0.9})`,
+              }}
+            />
+            <span style={{ fontSize: 30, fontWeight: 800, color: p.ink, lineHeight: 1.35 }}>
+              {activeCallout.text}
+            </span>
+            <span
+              style={{
+                fontFamily: FONTS.mono,
+                fontSize: 17,
+                fontWeight: 700,
+                color: calloutTone,
+                fontVariantNumeric: 'tabular-nums',
+                flexShrink: 0,
+              }}
+            >
+              {d(String(shownCallouts.length))}/{d(String(callouts?.length ?? 0))}
+            </span>
+          </div>
+        </div>
+      )}
 
       {!hideChrome && (
         <div
