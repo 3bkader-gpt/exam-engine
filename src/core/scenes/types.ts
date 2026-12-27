@@ -44,6 +44,7 @@ export interface McqArenaProps {
   answerAtFrame?: number;
   rationale?: string;
   trap?: string;
+  trapAtFrame?: number;
   repeated?: string;
   marks?: string;
   atFrame?: number;
@@ -163,6 +164,7 @@ export interface EvidenceBoardProps {
   /** Optional rubber-stamp verdict badge, e.g. "سؤال متكرر" or "VERIFIED". */
   verdict?: string;
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }
 
@@ -203,6 +205,7 @@ export interface DefinitionBoardProps {
   points?: SemanticPoint[];
   example?: string;
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }
 
@@ -221,6 +224,7 @@ export interface TreeBoardProps {
   root?: string;
   branches: TreeBranch[];
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }
 
@@ -258,6 +262,7 @@ export interface ComparisonBoardProps {
   columns: ComparisonColumn[];
   rows: ComparisonRow[];
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }
 
@@ -297,6 +302,7 @@ export interface PyramidBoardProps {
   /** Levels ordered from the base to the top. */
   levels: PyramidLevel[];
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }
 
@@ -312,5 +318,6 @@ export interface ProcessBoardProps {
   subtitle?: string;
   steps: ProcessStep[];
   trap?: string;
+  trapAtFrame?: number;
   atFrame?: number;
 }

@@ -15,7 +15,7 @@ function collectAtFrames(node, out) {
   }
   for (const [key, value] of Object.entries(node)) {
     if (
-      (key === 'atFrame' || key === 'answerAtFrame' || key === 'revealAtFrame' || key === 'thinkStartAtFrame') &&
+      (key === 'atFrame' || key === 'answerAtFrame' || key === 'revealAtFrame' || key === 'thinkStartAtFrame' || key === 'trapAtFrame') &&
       typeof value === 'number'
     ) {
       out.push(value);

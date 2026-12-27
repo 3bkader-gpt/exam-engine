@@ -110,6 +110,18 @@ const PointRow: React.FC<{ point: SemanticPoint; index: number; fallbackAtFrame:
   );
 };
 
+
+/** Trap callout that only appears when the narration reaches it. */
+const TimedTrap: React.FC<{ text: string; label: string; atFrame?: number }> = ({ text, label, atFrame = 0 }) => {
+  const reveal = useReveal(atFrame);
+  if (reveal.progress <= 0) return null;
+  return (
+    <div style={revealStyle(reveal)}>
+      <TrapCallout text={text} label={label} />
+    </div>
+  );
+};
+
 /** Definition: the term stays huge and visible, points are numbered beside it. */
 export const DefinitionBoard: React.FC<DefinitionBoardProps> = (props) => {
   const { theme, config } = useExam();
@@ -181,7 +193,7 @@ export const DefinitionBoard: React.FC<DefinitionBoardProps> = (props) => {
           )}
           {props.trap && (
             <div style={{ flex: 1 }}>
-              <TrapCallout text={props.trap} label={labels.trap} />
+              <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />
             </div>
           )}
         </div>
@@ -309,7 +321,7 @@ export const TreeBoard: React.FC<TreeBoardProps> = (props) => {
       </div>
       {props.trap && (
         <div style={{ marginTop: 20 }}>
-          <TrapCallout text={props.trap} label={labels.trap} />
+          <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />
         </div>
       )}
     </div>
@@ -517,7 +529,7 @@ export const ComparisonBoard: React.FC<ComparisonBoardProps> = (props) => {
           />
         ))}
       </div>
-      {props.trap && <TrapCallout text={props.trap} label={labels.trap} />}
+      {props.trap && <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />}
     </div>
   );
 };
@@ -715,7 +727,7 @@ export const PyramidBoard: React.FC<PyramidBoardProps> = (props) => {
           />
         ))}
       </div>
-      {props.trap && <TrapCallout text={props.trap} label={labels.trap} />}
+      {props.trap && <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />}
     </div>
   );
 };
@@ -805,7 +817,7 @@ export const ProcessBoard: React.FC<ProcessBoardProps> = (props) => {
           />
         ))}
       </div>
-      {props.trap && <TrapCallout text={props.trap} label={labels.trap} />}
+      {props.trap && <TimedTrap text={props.trap} label={labels.trap} atFrame={props.trapAtFrame ?? base} />}
     </div>
   );
 };
