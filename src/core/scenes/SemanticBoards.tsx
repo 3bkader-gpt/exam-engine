@@ -7,7 +7,7 @@ import { toWestern } from '../format/digits';
 import { MathText } from '../ui/MathText';
 import { NumberChip, Panel, TrapCallout } from '../ui/atoms';
 import { revealStyle, useProgress, useReveal } from '../ui/motion';
-import { focusOpacity, focusStateOf, ramp, useActiveFocus, useActiveIndex, type FocusState } from '../ui/focus';
+import { focusOpacity, focusStateOf, ramp, useActiveFocus, useActiveIndex, useFocusSettle, type FocusState } from '../ui/focus';
 import { getLength, getPointAtLength } from '@remotion/paths';
 import { fitText } from '@remotion/layout-utils';
 import { Check } from 'lucide-react';
@@ -19,8 +19,7 @@ import { Check } from 'lucide-react';
 const focusStyle = (
   state: FocusState,
   reveal: ReturnType<typeof useReveal>,
-  frame: number,
-  atFrame: number,
+  settle = 0,
 ): React.CSSProperties => {
   if (state === 'future') {
     return { opacity: 0.34, transform: 'translateY(6px)', filter: 'blur(1.5px)' };
@@ -28,7 +27,7 @@ const focusStyle = (
   const base = revealStyle(reveal);
   return {
     ...base,
-    opacity: reveal.opacity * focusOpacity(state),
+    opacity: reveal.opacity * focusOpacity(state, settle),
     transform: `${base.transform ?? ''} scale(${state === 'active' ? 1.008 : 1})`,
   };
 };
@@ -115,9 +114,9 @@ const PointRow: React.FC<{
 }> = ({ point, index, fallbackAtFrame, fontSize = 30, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = point.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
   return (
     <Panel
       style={{
@@ -127,7 +126,7 @@ const PointRow: React.FC<{
         gap: 22,
         padding: '22px 28px',
         borderInlineStart: state === 'active' ? `7px solid ${p.accentAlt}` : undefined,
-        ...focusStyle(state, reveal, frame, at),
+        ...focusStyle(state, reveal, settle),
       }}
     >
       <NumberChip value={index + 1} size={54} />
@@ -165,6 +164,7 @@ export const DefinitionBoard: React.FC<DefinitionBoardProps> = (props) => {
     typeof k === 'string' ? { text: k, atFrame: base + 30 + i * 20 } : { text: k.text, atFrame: k.atFrame ?? base + 30 + i * 20 },
   );
   const activeKeyword = keywords.reduce((acc, k, i) => (frame >= k.atFrame ? i : acc), -1);
+  const settle = useFocusSettle();
   const termFontSize = Math.min(
     84,
     fitText({ text: props.term, withinWidth: 780, fontFamily: FONTS.display, fontWeight: 900 }).fontSize,
@@ -205,7 +205,7 @@ export const DefinitionBoard: React.FC<DefinitionBoardProps> = (props) => {
                       backgroundColor: state === 'active' ? p.accent : p.accentTint,
                       borderRadius: 999,
                       padding: '10px 24px',
-                      opacity: focusOpacity(state),
+                      opacity: focusOpacity(state, settle),
                     }}
                   >
                     {keyword.text}
@@ -259,36 +259,44 @@ const BranchCard: React.FC<{
 }> = ({ branch, index, fallbackAtFrame, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = branch.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
   const tones = [p.accent, p.accentAlt, p.ok, p.trap];
   const tone = tones[index % tones.length];
+  const points = branch.points ?? [];
+  const hasPoints = points.length > 0;
   return (
     <Panel
       style={{
         flex: 1,
-        padding: '30px 32px',
+        padding: hasPoints ? '30px 32px' : '44px 30px',
+        minHeight: hasPoints ? undefined : 220,
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
+        justifyContent: hasPoints ? 'flex-start' : 'center',
+        gap: hasPoints ? 16 : 0,
         borderTop: `9px solid ${state === 'active' ? p.accentAlt : tone}`,
-        ...focusStyle(state, reveal, frame, at),
+        ...focusStyle(state, reveal, settle),
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
         <NumberChip value={index + 1} size={50} />
         <div>
-          <div style={{ fontFamily: FONTS.display, fontSize: 42, fontWeight: 900, lineHeight: 1.25 }}>{branch.title}</div>
+          <div style={{ fontFamily: FONTS.display, fontSize: hasPoints ? 42 : 40, fontWeight: 900, lineHeight: 1.25 }}>{branch.title}</div>
           {branch.subtitle && <div style={{ fontSize: 23, fontWeight: 700, color: tone }}>{branch.subtitle}</div>}
         </div>
       </div>
-      <div style={{ height: 1, backgroundColor: p.border }} />
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 22, flex: 1, justifyContent: 'space-evenly' }}>
-        {(branch.points ?? []).map((point, pointIndex) => (
-          <BranchPoint key={pointIndex} point={point} index={pointIndex} fallbackAtFrame={fallbackAtFrame + 18 + pointIndex * 20} />
-        ))}
-      </div>
+      {hasPoints && (
+        <>
+          <div style={{ height: 1, backgroundColor: p.border }} />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 22, flex: 1, justifyContent: 'space-evenly' }}>
+            {points.map((point, pointIndex) => (
+              <BranchPoint key={pointIndex} point={point} index={pointIndex} fallbackAtFrame={fallbackAtFrame + 18 + pointIndex * 20} />
+            ))}
+          </div>
+        </>
+      )}
     </Panel>
   );
 };
@@ -306,7 +314,7 @@ const BranchPoint: React.FC<{ point: SemanticPoint; index: number; fallbackAtFra
   const reveal = useReveal(at);
   const state: FocusState = frame < at ? 'future' : 'past';
   return (
-    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', ...focusStyle(state === 'future' ? 'future' : 'active', reveal, frame, at), opacity: state === 'future' ? 0.34 : reveal.opacity }}>
+    <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start', ...focusStyle(state === 'future' ? 'future' : 'active', reveal, 0), opacity: state === 'future' ? 0.34 : reveal.opacity }}>
       <span style={{ fontFamily: FONTS.mono, fontSize: 22, fontWeight: 800, color: p.accent, marginTop: 5 }}>
         {d(index + 1)}
       </span>
@@ -346,52 +354,64 @@ export const TreeBoard: React.FC<TreeBoardProps> = (props) => {
   const tokenProgress = ramp(frame, active.since, 20);
   const tokenPoint = getPointAtLength(tokenPath, getLength(tokenPath) * tokenProgress);
 
+  const allEmpty = branches.every((b) => (b.points?.length ?? 0) === 0);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       <BoardTitle eyebrow={props.eyebrow ?? labels.tree} title={props.title} subtitle={props.subtitle} atFrame={base} />
-      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 26, ...revealStyle(rootReveal) }}>
-        <div
-          style={{
-            fontFamily: FONTS.display,
-            fontSize: 52,
-            fontWeight: 900,
-            color: p.bg,
-            backgroundColor: p.accent,
-            borderRadius: theme.radius + 8,
-            padding: '22px 84px',
-            boxShadow: `0 24px 48px -26px ${p.shadow}`,
-          }}
-        >
-          {props.root ?? props.title}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minHeight: 0,
+          justifyContent: allEmpty ? 'center' : 'flex-start',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: allEmpty ? 0 : 26, ...revealStyle(rootReveal) }}>
+          <div
+            style={{
+              fontFamily: FONTS.display,
+              fontSize: 52,
+              fontWeight: 900,
+              color: p.bg,
+              backgroundColor: p.accent,
+              borderRadius: theme.radius + 8,
+              padding: '22px 84px',
+              boxShadow: `0 24px 48px -26px ${p.shadow}`,
+            }}
+          >
+            {props.root ?? props.title}
+          </div>
         </div>
-      </div>
-      <svg width="100%" height="104" viewBox={`0 0 ${width} 104`} preserveAspectRatio="none" style={{ flexShrink: 0 }}>
-        <path
-          d={`M ${width / 2} 0 V 52 M ${Math.min(...centers)} 52 H ${Math.max(...centers)} ${centers
-            .map((x) => `M ${x} 52 V 104`)
-            .join(' ')}`}
-          fill="none"
-          stroke={p.accent}
-          strokeWidth="5"
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray={100}
-          strokeDashoffset={100 * (1 - draw)}
-        />
-        {active.index >= 0 && (
-          <circle cx={tokenPoint.x} cy={tokenPoint.y} r={11} fill={p.accentAlt} stroke={p.bg} strokeWidth={4} />
-        )}
-      </svg>
-      <div style={{ display: 'flex', gap: 24, flex: 1, minHeight: 0 }}>
-        {branches.map((branch, index) => (
-          <BranchCard
-            key={branch.title}
-            branch={branch}
-            index={index}
-            fallbackAtFrame={base + 34 + index * 30}
-            state={focusStateOf(index, active.index, branchAts[index], frame)}
+        <svg width="100%" height="104" viewBox={`0 0 ${width} 104`} preserveAspectRatio="none" style={{ flexShrink: 0 }}>
+          <path
+            d={`M ${width / 2} 0 V 52 M ${Math.min(...centers)} 52 H ${Math.max(...centers)} ${centers
+              .map((x) => `M ${x} 52 V 104`)
+              .join(' ')}`}
+            fill="none"
+            stroke={p.accent}
+            strokeWidth="5"
+            strokeLinecap="round"
+            pathLength={100}
+            strokeDasharray={100}
+            strokeDashoffset={100 * (1 - draw)}
           />
-        ))}
+          {active.index >= 0 && (
+            <circle cx={tokenPoint.x} cy={tokenPoint.y} r={11} fill={p.accentAlt} stroke={p.bg} strokeWidth={4} />
+          )}
+        </svg>
+        <div style={{ display: 'flex', gap: 24, flex: allEmpty ? '0 0 auto' : 1, minHeight: 0 }}>
+          {branches.map((branch, index) => (
+            <BranchCard
+              key={branch.title}
+              branch={branch}
+              index={index}
+              fallbackAtFrame={base + 34 + index * 30}
+              state={focusStateOf(index, active.index, branchAts[index], frame)}
+            />
+          ))}
+        </div>
       </div>
       {props.trap && (
         <div style={{ marginTop: 20 }}>
@@ -410,11 +430,11 @@ const TimelineCard: React.FC<{
 }> = ({ event, index, fallbackAtFrame, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = event.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
   const above = index % 2 === 0;
-  const cardOpacity = state === 'future' ? 0.34 : reveal.opacity * focusOpacity(state);
+  const cardOpacity = state === 'future' ? 0.34 : reveal.opacity * focusOpacity(state, settle);
   return (
     <div style={{ flex: 1, position: 'relative', opacity: cardOpacity }}>
       <Panel
@@ -554,9 +574,9 @@ const ComparisonRowView: React.FC<{
 }> = ({ row, index, columns, fallbackAtFrame, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = row.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
   return (
     <div
       style={{
@@ -564,7 +584,7 @@ const ComparisonRowView: React.FC<{
         display: 'grid',
         gridTemplateColumns: `0.85fr repeat(${columns}, 1fr)`,
         gap: 18,
-        ...focusStyle(state, reveal, frame, at),
+        ...focusStyle(state, reveal, settle),
       }}
     >
       <Panel
@@ -792,15 +812,15 @@ const PyramidLevelRow: React.FC<{
 }> = ({ level, index, total, fallbackAtFrame, state = 'active' }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = level.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
   const tones = [p.accent, p.accentAlt, p.ok, p.trap, p.accent];
   const tone = tones[index % tones.length];
   // Base level is widest; each higher level narrows.
   const width = 100 - (index * 58) / Math.max(1, total - 1);
   return (
-    <div style={{ display: 'flex', gap: 30, flex: 1, minHeight: 0, ...focusStyle(state, reveal, frame, at) }}>
+    <div style={{ display: 'flex', gap: 30, flex: 1, minHeight: 0, ...focusStyle(state, reveal, settle) }}>
       <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'stretch' }}>
         <div
           style={{
@@ -868,9 +888,9 @@ const ProcessStepCard: React.FC<{
 }> = ({ step, index, total, fallbackAtFrame, state = 'active', done = false }) => {
   const { theme } = useExam();
   const p = theme.palette;
-  const frame = useCurrentFrame();
   const at = step.atFrame ?? fallbackAtFrame;
   const reveal = useReveal(at);
+  const settle = useFocusSettle();
 
   return (
     <div style={{ flex: 1, display: 'flex', alignItems: 'stretch', gap: 14, minWidth: 0 }}>
@@ -885,7 +905,7 @@ const ProcessStepCard: React.FC<{
           textAlign: 'center',
           gap: 20,
           borderTop: `9px solid ${state === 'active' ? p.accentAlt : p.accent}`,
-          ...focusStyle(state, reveal, frame, at),
+          ...focusStyle(state, reveal, settle),
         }}
       >
         <div

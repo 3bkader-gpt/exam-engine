@@ -3,7 +3,7 @@ import { useExam, useDigits } from '../context';
 import { FONTS } from '../theme/fonts';
 import { MathText, Tex } from '../ui/MathText';
 import { useProgress } from '../ui/motion';
-import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { focusOpacity, focusStateOf, useActiveIndex, useFocusSettle } from '../ui/focus';
 import { useCurrentFrame } from 'remotion';
 import type { SwissSummaryProps } from './types';
 
@@ -167,6 +167,7 @@ const SwissGridCell: React.FC<{
   const p = theme.palette;
   const d = useDigits();
   const prog = useProgress(item.atFrame ?? baseFrame + index * 10, 14, 'swiss');
+  const settle = useFocusSettle();
   const isHighlight = Boolean(item.highlight);
 
   return (
@@ -179,7 +180,7 @@ const SwissGridCell: React.FC<{
         display: 'flex',
         flexDirection: 'column',
         gap: 12,
-        opacity: state === 'future' ? 0.34 : prog > 0 ? focusOpacity(state) : 0,
+        opacity: state === 'future' ? 0.34 : prog > 0 ? focusOpacity(state, settle) : 0,
         clipPath: state === 'future' ? undefined : `inset(0 0 ${(1 - prog) * 100}% 0)`,
       }}
     >

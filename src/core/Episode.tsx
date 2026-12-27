@@ -108,7 +108,7 @@ const SceneFrame: React.FC<{
           chapters={chapters}
           chapterIndex={scene.chapter?.index}
         >
-          <FocusProvider marks={scene.focusMarks}>
+          <FocusProvider marks={scene.focusMarks} durationInFrames={scene.durationInFrames}>
             <SceneBody scene={scene} />
           </FocusProvider>
         </Stage>

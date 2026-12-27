@@ -5,7 +5,7 @@ import { MathText } from '../ui/MathText';
 import { Panel, TrapIcon } from '../ui/atoms';
 import { revealStyle, staggerAt, useReveal } from '../ui/motion';
 import { uiLabels } from '../labels';
-import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { focusOpacity, focusStateOf, useActiveIndex, useFocusSettle } from '../ui/focus';
 import { useCurrentFrame } from 'remotion';
 import type { TrapSummaryProps } from './types';
 
@@ -19,6 +19,7 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
   const frame = useCurrentFrame();
   const trapAts = props.traps.map((t, i) => t.atFrame ?? staggerAt(i, base + 10, 12));
   const activeTrap = useActiveIndex(trapAts);
+  const settle = useFocusSettle();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 22, height: '100%', justifyContent: 'center' }}>
@@ -62,6 +63,7 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
         {props.traps.map((trap, index) => {
           const reveal = useReveal(trapAts[index]);
           const state = focusStateOf(index, activeTrap, trapAts[index], frame);
+          const spanFull = props.traps.length === 3 && index === 2;
           return (
             <Panel
               key={trap.code}
@@ -71,9 +73,10 @@ export const TrapSummary: React.FC<TrapSummaryProps> = (props) => {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 12,
+                gridColumn: spanFull ? '1 / -1' : undefined,
                 borderTop: `4px solid ${state === 'active' ? p.accentAlt : p.trap}`,
                 ...revealStyle(reveal),
-                opacity: state === 'future' ? 0.34 : reveal.opacity * focusOpacity(state),
+                opacity: state === 'future' ? 0.34 : reveal.opacity * focusOpacity(state, settle),
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>

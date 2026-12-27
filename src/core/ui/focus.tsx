@@ -17,11 +17,17 @@ import type { FocusMark } from '../types';
  */
 
 const FocusContext = createContext<FocusMark[]>([]);
+const SceneDurationContext = createContext<number | undefined>(undefined);
 
-export const FocusProvider: React.FC<{ marks?: FocusMark[]; children: React.ReactNode }> = ({
-  marks,
-  children,
-}) => <FocusContext.Provider value={marks ?? []}>{children}</FocusContext.Provider>;
+export const FocusProvider: React.FC<{
+  marks?: FocusMark[];
+  durationInFrames?: number;
+  children: React.ReactNode;
+}> = ({ marks, durationInFrames, children }) => (
+  <SceneDurationContext.Provider value={durationInFrames}>
+    <FocusContext.Provider value={marks ?? []}>{children}</FocusContext.Provider>
+  </SceneDurationContext.Provider>
+);
 
 export type FocusState = 'future' | 'active' | 'past';
 
@@ -80,12 +86,23 @@ export const focusStateOf = (
 };
 
 /**
- * Opacity ramp for a focus state. `sinceFrame` is when the item entered
- * its current state (its reveal or the latest focus change), used to ease
- * between states instead of snapping.
+ * Smooth 0..1 ramp during the final ~2.5s of a scene so every already-revealed
+ * item settles back to full 1.0 opacity right before the page turn (without
+ * flashing or revealing unreached future items).
  */
-export const focusOpacity = (state: FocusState): number =>
-  state === 'active' ? 1 : state === 'past' ? 0.76 : 0.34;
+export const useFocusSettle = (holdBeforeEnd = 75, rampFrames = 18): number => {
+  const frame = useCurrentFrame();
+  const duration = useContext(SceneDurationContext);
+  if (!duration || duration <= holdBeforeEnd + 45) return 0;
+  return ramp(frame, duration - holdBeforeEnd, rampFrames);
+};
+
+/**
+ * Opacity for a focus state. Pass `settle` (from `useFocusSettle`) to lift
+ * already-revealed `past` items back to 1.0 in the scene's final hold.
+ */
+export const focusOpacity = (state: FocusState, settle = 0): number =>
+  state === 'active' ? 1 : state === 'past' ? 0.76 + 0.24 * settle : 0.34;
 
 /** Smooth 0..1 ramp starting at `atFrame` over `duration` frames. */
 export const ramp = (frame: number, atFrame: number, duration = 14): number =>
