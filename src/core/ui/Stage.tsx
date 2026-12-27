@@ -143,7 +143,8 @@ export const Stage: React.FC<StageProps> = ({
         }}
       />
       {(() => {
-        const ghost = (sectionLabel ?? '').match(/[0-9\u0660-\u0669]{1,2}/)?.[0];
+        const ghostMatch = (sectionLabel ?? '').match(/[0-9\u0660-\u0669]{1,2}/)?.[0];
+        const ghost = ghostMatch && parseInt(ghostMatch.replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x660)), 10) <= 20 ? ghostMatch : undefined;
         return ghost ? (
           <div
             style={{
