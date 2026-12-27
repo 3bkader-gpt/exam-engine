@@ -7,3 +7,12 @@ export { TrapSummary } from './TrapSummary';
 export { EvidenceBoard } from './EvidenceBoard';
 export { SwissSummary } from './SwissSummary';
 export type * from './types';
+export {
+  DefinitionBoard,
+  TreeBoard,
+  TimelineBoard,
+  ComparisonBoard,
+  ThinkQuestion,
+  PyramidBoard,
+  ProcessBoard,
+} from './SemanticBoards';

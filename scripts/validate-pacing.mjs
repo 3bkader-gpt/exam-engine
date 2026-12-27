@@ -15,7 +15,7 @@ function collectAtFrames(node, out) {
   }
   for (const [key, value] of Object.entries(node)) {
     if (
-      (key === 'atFrame' || key === 'answerAtFrame' || key === 'revealAtFrame') &&
+      (key === 'atFrame' || key === 'answerAtFrame' || key === 'revealAtFrame' || key === 'thinkStartAtFrame' || key === 'trapAtFrame') &&
       typeof value === 'number'
     ) {
       out.push(value);
@@ -42,11 +42,93 @@ export function extractTimelineEvents(timeline) {
     };
 
     addBeat(0, 32);
+    for (const beat of scene.beats ?? []) addBeat(beat, 30);
     const local = collectAtFrames(scene.props ?? {}, []).sort((a, b) => a - b);
     for (const frame of local) addBeat(frame, 40);
   }
 
   return { fps, totalFrames, sortedEvents: [...eventFrames].sort((a, b) => a - b), motionWindows };
+}
+
+
+const NUMERIC_YEAR = /^[0-9\u0660-\u0669]{3,4}s?(\s*[-/]\s*[0-9\u0660-\u0669]{1,4})?$/;
+
+/**
+ * Semantic rules for the redesigned scene types. These are hard violations:
+ * a definition without its term, a spelled-out year, a comparison row that
+ * does not match its columns, or a think-question whose answer can appear
+ * before the thinking window ends must never reach the render.
+ */
+export function validateSemantics(timeline) {
+  const violations = [];
+  const warnings = [];
+  for (const scene of timeline.scenes) {
+    const props = scene.props ?? {};
+    const fail = (message) => violations.push(`Scene ${scene.id} (${scene.type}): ${message}`);
+    if (scene.type === 'definition-board') {
+      if (!props.term) fail('definition-board needs a visible term');
+      if (!props.definition) fail('definition-board needs a definition');
+      if (!props.points?.length) warnings.push(`Scene ${scene.id}: definition has no numbered points`);
+    }
+    if (scene.type === 'tree-board') {
+      const branches = props.branches ?? [];
+      if (branches.length < 2) fail('tree-board needs at least two branches');
+      if (branches.length > 4) fail('tree-board supports at most four branches; split the scene');
+      branches.forEach((branch, i) => {
+        if (!branch.title) fail(`branch ${i + 1} has no title`);
+      });
+    }
+    if (scene.type === 'timeline-board') {
+      const events = props.events ?? [];
+      if (events.length < 2) fail('timeline-board needs at least two events');
+      if (events.length > 5) fail('timeline-board supports at most five events; split the scene');
+      events.forEach((event) => {
+        if (!NUMERIC_YEAR.test(String(event.year ?? '').trim())) {
+          fail(`year "${event.year}" must be numeric (e.g. 1952), never spelled out`);
+        }
+      });
+    }
+    if (scene.type === 'comparison-board') {
+      const columns = props.columns ?? [];
+      if (columns.length < 2) fail('comparison-board needs at least two columns');
+      (props.rows ?? []).forEach((row) => {
+        if ((row.cells ?? []).length !== columns.length) {
+          fail(`row "${row.label}" has ${(row.cells ?? []).length} cells for ${columns.length} columns`);
+        }
+      });
+    }
+    if (scene.type === 'think-question') {
+      if (!props.prompt) fail('think-question needs a prompt');
+      if (!props.answer) fail('think-question needs an answer');
+      const thinkStart = props.thinkStartAtFrame ?? 30;
+      const thinkFrames = Math.round((props.thinkSeconds ?? 4) * (timeline.fps || 30));
+      const answerAt = props.answerAtFrame ?? thinkStart + thinkFrames;
+      if (answerAt <= thinkStart) fail('answer appears before the thinking window starts');
+      if (answerAt - thinkStart < thinkFrames) {
+        fail('answer appears before the full thinking window ends');
+      }
+    }
+    if (scene.type === 'pyramid-board') {
+      const levels = props.levels ?? [];
+      if (levels.length < 3) fail('pyramid-board needs at least three levels');
+      if (levels.length > 5) fail('pyramid-board supports at most five levels; split the scene');
+      levels.forEach((level, i) => {
+        if (!level.title || !level.body) fail(`level ${i + 1} needs a title and a body`);
+      });
+    }
+    if (scene.type === 'process-board') {
+      const steps = props.steps ?? [];
+      if (steps.length < 3) fail('process-board needs at least three steps');
+      if (steps.length > 6) fail('process-board supports at most six steps; split the scene');
+      steps.forEach((step, i) => {
+        if (!step.title) fail(`step ${i + 1} has no title`);
+      });
+    }
+    if (scene.type === 'essay-sheet' && !(props.rubric ?? []).length) {
+      fail('essay-sheet needs at least one rubric group');
+    }
+  }
+  return { violations, warnings };
 }
 
 export function validateTimeline(timeline) {
@@ -76,13 +158,17 @@ export function validateTimeline(timeline) {
     if (gapFrames > maxGapFrames) maxGapFrames = gapFrames;
 
     if (gapSec > MAX_ALLOWED_GAP_SEC) {
-      warnings.push({ gapSec, startSec: (current / fps).toFixed(2), endSec: (next / fps).toFixed(2) });
+      violations.push({ gapSec, startSec: (current / fps).toFixed(2), endSec: (next / fps).toFixed(2) });
     } else if (gapSec > WARN_GAP_SEC) {
       warnings.push({ gapSec, startSec: (current / fps).toFixed(2), endSec: (next / fps).toFixed(2) });
     }
   }
 
+  const semantics = validateSemantics(timeline);
+  semantics.warnings.forEach((message) => warnings.push({ message }));
+
   return {
+    semanticViolations: semantics.violations,
     id: timeline.id,
     totalScenes: timeline.scenes.length,
     totalEvents: sortedEvents.length,
@@ -94,7 +180,7 @@ export function validateTimeline(timeline) {
     violations,
     sceneGaps,
     motionWindows,
-    passed: violations.length === 0 && sceneGaps.length === 0,
+    passed: violations.length === 0 && sceneGaps.length === 0 && semantics.violations.length === 0,
   };
 }
 
@@ -110,8 +196,9 @@ export function printReport(report, label = report.id) {
   console.log(`Avg interval  : ${report.avgSecPerEvent.toFixed(2)}s / event`);
   console.log(`Max visual gap: ${report.maxGapSec.toFixed(2)}s`);
   report.warnings.forEach((w) =>
-    console.log(`   WARN ${w.gapSec.toFixed(2)}s gap at ${w.startSec}s -> ${w.endSec}s`),
+    console.log(w.message ? `   WARN ${w.message}` : `   WARN ${w.gapSec.toFixed(2)}s gap at ${w.startSec}s -> ${w.endSec}s`),
   );
+  (report.semanticViolations ?? []).forEach((message) => console.error(`   FAIL ${message}`));
   if (report.sceneGaps.length) {
     console.error('SCENE CONTIGUITY ERRORS:');
     report.sceneGaps.forEach((g) => console.error(`   ${g}`));
@@ -121,8 +208,8 @@ export function printReport(report, label = report.id) {
     report.violations.forEach((v) =>
       console.error(`   FAIL ${v.gapSec.toFixed(2)}s gap at ${v.startSec}s -> ${v.endSec}s`),
     );
-  } else if (!report.sceneGaps.length) {
-    console.log(`STATUS: PASS (all visual gaps <= ${MAX_ALLOWED_GAP_SEC}s)`);
+  } else if (!report.sceneGaps.length && !(report.semanticViolations ?? []).length) {
+    console.log(`STATUS: PASS (all visual gaps <= ${MAX_ALLOWED_GAP_SEC}s, semantics OK)`);
   }
 }
 

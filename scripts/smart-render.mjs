@@ -25,8 +25,12 @@ const getArg = (name, fallback = null) => {
 
 const subjectId = getArg('subject');
 const exam = getArg('exam', 'sample');
-/** Skip static stretches: render only frames inside a reveal/motion window. */
-const skipStatic = !args.includes('--full');
+/**
+ * Full-frame rendering is the default: every frame is rendered, so motion,
+ * countdowns and highlights are never frozen by the hybrid shortcut.
+ * Pass --hybrid only to explicitly opt back into skipping static stretches.
+ */
+const skipStatic = args.includes('--hybrid');
 /** Optional minimum motion window duration (in frames) for expanded hybrid mode. */
 const motionPad = Number(getArg('motion-pad', 0));
 const srtSynced = args.includes('--srt-synced');
