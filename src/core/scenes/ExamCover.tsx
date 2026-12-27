@@ -4,7 +4,7 @@ import { FONTS } from '../theme/fonts';
 import { MathText } from '../ui/MathText';
 import { RuleTicks } from '../ui/atoms';
 import { revealStyle, staggerAt, useReveal } from '../ui/motion';
-import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { focusOpacity, focusStateOf, useActiveIndex, useFocusSettle } from '../ui/focus';
 import { useCurrentFrame } from 'remotion';
 import type { ExamCoverProps } from './types';
 
@@ -27,6 +27,7 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
   const metaAts = props.meta.map((row, i) => row.atFrame ?? staggerAt(i, base + 24, 7));
   const statAts = (props.stats ?? []).map((stat, i) => stat.atFrame ?? base + 34 + i * 10);
   const activeCoverItem = useActiveIndex([...metaAts, ...statAts]);
+  const settle = useFocusSettle();
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 30, height: '100%', justifyContent: 'center' }}>
@@ -88,7 +89,7 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
                 borderTop: `2px solid ${state === 'active' ? p.accentAlt : p.border}`,
                 paddingTop: 10,
                 ...revealStyle(reveal),
-                opacity: state === 'future' ? 0.45 : reveal.opacity * focusOpacity(state),
+                opacity: state === 'future' ? 0.45 : reveal.opacity * focusOpacity(state, settle),
                 filter: state === 'future' ? undefined : revealStyle(reveal).filter,
               }}
             >
@@ -123,7 +124,7 @@ export const ExamCover: React.FC<ExamCoverProps> = (props) => {
                 borderRadius: theme.radius,
                 backgroundColor: index === 0 ? p.accentTint : p.surface,
                 border: `1.5px solid ${statState === 'active' ? p.accentAlt : index === 0 ? p.accentBorder : p.border}`,
-                opacity: statState === 'future' ? 0.4 : statReveal.opacity * focusOpacity(statState),
+                opacity: statState === 'future' ? 0.4 : statReveal.opacity * focusOpacity(statState, settle),
               }}
             >
               <span

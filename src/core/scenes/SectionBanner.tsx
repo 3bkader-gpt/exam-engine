@@ -4,7 +4,7 @@ import { useExam, useDigits } from '../context';
 import { FONTS } from '../theme/fonts';
 import { MathText } from '../ui/MathText';
 import { revealStyle, staggerAt, useReveal } from '../ui/motion';
-import { focusOpacity, focusStateOf, useActiveIndex } from '../ui/focus';
+import { focusOpacity, focusStateOf, useActiveIndex, useFocusSettle } from '../ui/focus';
 import { useCurrentFrame } from 'remotion';
 import type { SectionBannerProps } from './types';
 
@@ -25,6 +25,7 @@ export const SectionBanner: React.FC<SectionBannerProps> = (props) => {
     typeof b === 'string' ? base + 20 + i * 9 : b.atFrame ?? base + 20 + i * 9,
   );
   const activeBullet = useActiveIndex(bulletAts);
+  const settle = useFocusSettle();
 
   return (
     <div
@@ -117,7 +118,7 @@ export const SectionBanner: React.FC<SectionBannerProps> = (props) => {
                   borderRadius: 6,
                   padding: '12px 22px',
                   ...revealStyle(reveal),
-                  opacity: state === 'future' ? 0.45 : reveal.opacity * focusOpacity(state),
+                  opacity: state === 'future' ? 0.45 : reveal.opacity * focusOpacity(state, settle),
                   filter: state === 'future' ? undefined : revealStyle(reveal).filter,
                 }}
               >
