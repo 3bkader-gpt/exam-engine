@@ -74,7 +74,7 @@ const BoardTitle: React.FC<{ eyebrow: string; title: string; subtitle?: string; 
         {subtitle && <span style={{ fontSize: 27, fontWeight: 600, color: p.inkSoft }}>{subtitle}</span>}
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ width: 72, height: 5, backgroundColor: p.accent, borderRadius: 99 }} />
+        <div style={{ width: 72 + reveal.progress * 90, height: 5, background: `linear-gradient(90deg, ${p.accent}, ${p.accentAlt})`, borderRadius: 99 }} />
         <div style={{ flex: 1, height: 1, backgroundColor: p.border }} />
       </div>
     </div>
@@ -684,7 +684,8 @@ const PyramidLevelRow: React.FC<{
         <div
           style={{
             width: `${width}%`,
-            backgroundColor: tone,
+            background: `linear-gradient(160deg, ${tone}, ${tone}B8)`,
+            filter: `drop-shadow(0 22px 26px ${p.shadow})`,
             color: p.bg,
             clipPath: 'polygon(6% 0, 94% 0, 100% 100%, 0 100%)',
             display: 'flex',
@@ -761,7 +762,8 @@ const ProcessStepCard: React.FC<{
             width: 92,
             height: 92,
             borderRadius: '50%',
-            backgroundColor: p.accent,
+            background: `linear-gradient(150deg, ${p.accent}, ${p.accentAlt})`,
+            boxShadow: `0 18px 34px -16px ${p.shadow}, inset 0 2px 0 rgba(255,255,255,0.35)`,
             color: p.bg,
             fontFamily: FONTS.display,
             fontSize: 46,

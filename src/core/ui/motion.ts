@@ -33,6 +33,7 @@ export const useReveal = (atFrame = 0, config = SPRING_SMOOTH): Reveal => {
 export const revealStyle = (reveal: Reveal): CSSProperties => ({
   opacity: reveal.opacity,
   transform: `translateY(${reveal.translateY}px) scale(${reveal.scale})`,
+  filter: reveal.progress < 0.98 ? `blur(${(1 - reveal.progress) * 7}px)` : undefined,
 });
 
 /** Default stagger for progressive item lists. */
