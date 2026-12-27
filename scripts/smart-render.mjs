@@ -150,27 +150,31 @@ console.log(
   `\n1) Rendering ${framesToRender.length}/${totalFrames} frames ` +
     `(${((framesToRender.length / totalFrames) * 100).toFixed(1)}%) across ${ranges.length} motion ranges ...`,
 );
-await renderFrames({
-  composition,
-  serveUrl,
-  outputDir: framesDir,
-  frames: framesToRender,
-  imageFormat: 'jpeg',
-  jpegQuality,
-  concurrency,
-  puppeteerInstance: browser,
-  port,
-  inputProps,
-  timeoutInMilliseconds: 120000,
-  onStart: () => {},
-  onFrameUpdate: () => {
-    rendered += 1;
-    if (rendered % 250 === 0 || rendered === framesToRender.length) {
-      const elapsed = (Date.now() - t0) / 1000;
-      console.log(`   ${rendered}/${framesToRender.length} frames (${(rendered / Math.max(0.1, elapsed)).toFixed(1)} fps)`);
-    }
-  },
-});
+// renderFrames takes frameRange, not a frames array (an unknown `frames`
+// option is silently ignored and the whole composition renders from 0).
+for (const [rangeFrom, rangeTo] of ranges) {
+  await renderFrames({
+    composition,
+    serveUrl,
+    outputDir: framesDir,
+    frameRange: [rangeFrom, rangeTo],
+    imageFormat: 'jpeg',
+    jpegQuality,
+    concurrency,
+    puppeteerInstance: browser,
+    port,
+    inputProps,
+    timeoutInMilliseconds: 120000,
+    onStart: () => {},
+    onFrameUpdate: () => {
+      rendered += 1;
+      if (rendered % 250 === 0 || rendered === framesToRender.length) {
+        const elapsed = (Date.now() - t0) / 1000;
+        console.log(`   ${rendered}/${framesToRender.length} frames (${(rendered / Math.max(0.1, elapsed)).toFixed(1)} fps)`);
+      }
+    },
+  });
+}
 await browser.close({ silent: true });
 
 const frameFile = new Map();
@@ -193,15 +197,11 @@ lines.push(`file '${frameFile.get(renderedFrames[renderedFrames.length - 1])}'`)
 const concatPath = path.join(workDir, 'concat.txt');
 fs.writeFileSync(concatPath, `${lines.join('\n')}\n`, 'utf-8');
 
-// Accent progress bar is drawn by FFmpeg at full frame rate, not baked into frames.
-const barWidth = 1752;
-const barStart = 1836;
-const filter = [
-  `fps=${fps}`,
-  'scale=in_range=full:out_range=tv',
-  'format=yuv420p',
-  `drawbox=x='${barStart}-(${barWidth}*(t+${clipStartSec.toFixed(3)})/${durationSec.toFixed(3)})':y=1048:w='${barWidth}*(t+${clipStartSec.toFixed(3)})/${durationSec.toFixed(3)}':h=4:color=${accentHex}:t=fill`,
-].join(',');
+// Chapter progress is baked into the scene Stage. An FFmpeg drawbox bar was
+// removed here: its t-based width expression fails filter init on ffmpeg 9.x
+// ("Position, size or thickness out of range") and would kill the encode
+// after all frames rendered.
+const filter = [`fps=${fps}`, 'scale=in_range=full:out_range=tv', 'format=yuv420p'].join(',');
 
 const ffmpegArgs = ['-y', '-f', 'concat', '-safe', '0', '-i', concatPath];
 if (audioPath) {
