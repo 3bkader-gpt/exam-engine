@@ -209,24 +209,21 @@ if (audioPath) {
 }
 ffmpegArgs.push('-vf', filter, '-r', String(fps), '-t', String(clipDurationSec));
 ffmpegArgs.push(
-  '-c:v', 'h264_nvenc',
-  '-preset', 'p4',
+  '-c:v', 'libx264',
+  '-preset', 'slow',
+  '-tune', 'animation',
   '-profile:v', 'high',
-  '-g', '150',
-  '-rc', 'vbr',
-  '-cq', '30',
-  '-b:v', '0',
-  '-maxrate', '900k',
-  '-bufsize', '1800k',
+  '-crf', '27',
+  '-g', '300',
   '-pix_fmt', 'yuv420p',
   '-color_range', 'tv',
 );
 if (audioPath) {
-  ffmpegArgs.push('-map', '0:v:0', '-map', '1:a:0', '-ac', '1', '-c:a', 'aac', '-b:a', '96k', '-shortest');
+  ffmpegArgs.push('-map', '0:v:0', '-map', '1:a:0', '-ac', '1', '-c:a', 'aac', '-b:a', '64k', '-shortest');
 }
 ffmpegArgs.push('-movflags', '+faststart', outputPath);
 
-console.log(`3) Encoding with h264_nvenc (RTX) ...`);
+console.log(`3) Encoding with libx264 (slow/animation crf27 + aac 64k) ...`);
 execFileSync(FFMPEG, ffmpegArgs, { stdio: 'inherit' });
 
 const sizeMB = (fs.statSync(outputPath).size / (1024 * 1024)).toFixed(2);

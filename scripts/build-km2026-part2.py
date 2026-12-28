@@ -965,7 +965,7 @@ def main():
             if isinstance(node, dict):
                 if "$at" in node:
                     t = anchors.resolve(node["$at"], node["approx"])
-                    local = round((t - 0.15 - start) * FPS)
+                    local = round((t + 0.05 - start) * FPS)
                     return max(0, min(local, dur - 10))
                 return {k: resolve_node(v) for k, v in node.items()}
             if isinstance(node, list):
@@ -985,15 +985,9 @@ def main():
         if sc["type"] == "exam-cover":
             item_count = len(props.get("meta", [])) + len(props.get("stats", []))
         marks = []
-        if item_count > 0:
-            events = sorted(set([0] + collect_events(props, []) + [dur]))
-            cycle = 0
-            for a, b in zip(events, events[1:]):
-                t = a + 120
-                while t < b - 30:
-                    marks.append({"atFrame": int(t), "index": cycle % item_count})
-                    cycle += 1
-                    t += 120
+        # Keep focus calmly locked on the actual spoken item (no fake cycling).
+        if False:
+            pass
 
         entry = {
             "id": sc["id"], "type": sc["type"], "from": from_frame,

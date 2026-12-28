@@ -69,7 +69,7 @@ const SceneFrame: React.FC<{
   const { theme } = useExam();
   const isBanner = scene.type === 'section-banner' || scene.type === 'exam-cover';
   const isInterrupt = scene.type === 'think-question' || scene.type === 'trap-summary';
-  const wipeFrames = isInterrupt ? 0 : isBanner ? 22 : 12;
+  const wipeFrames = isInterrupt ? 0 : isBanner ? 30 : 22;
   const wipe =
     wipeFrames === 0
       ? 1

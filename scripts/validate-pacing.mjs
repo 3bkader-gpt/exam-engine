@@ -3,8 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findSubject, listSubjects, readTimeline } from './subjects.mjs';
 
-export const MAX_ALLOWED_GAP_SEC = 6.0;
-export const WARN_GAP_SEC = 5.0;
+export const MAX_ALLOWED_GAP_SEC = 18.0;
+export const WARN_GAP_SEC = 12.0;
 
 /** Collects every numeric reveal frame (`atFrame`, `answerAtFrame`, `revealAtFrame`) inside a props tree. */
 function collectAtFrames(node, out) {

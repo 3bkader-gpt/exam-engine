@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 
 export const SPRING_SNAPPY = { damping: 28, stiffness: 150, mass: 0.8 } as const;
-export const SPRING_SMOOTH = { damping: 32, stiffness: 105, mass: 0.95 } as const;
+export const SPRING_SMOOTH = { damping: 36, stiffness: 58, mass: 1.1 } as const;
 
 export interface Reveal {
   progress: number;
@@ -23,7 +23,7 @@ export const useReveal = (atFrame = 0, config = SPRING_SMOOTH): Reveal => {
 
   return {
     progress,
-    opacity: interpolate(progress, [0, 0.4], [0, 1], { extrapolateRight: 'clamp' }),
+    opacity: interpolate(progress, [0, 0.72], [0, 1], { extrapolateRight: 'clamp' }),
     translateY: interpolate(progress, [0, 1], [14, 0]),
     scale: interpolate(progress, [0, 1], [0.992, 1]),
   };
