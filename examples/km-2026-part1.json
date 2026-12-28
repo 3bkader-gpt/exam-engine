@@ -393,7 +393,7 @@
    "id": "ch1-pioneers",
    "type": "tree-board",
    "from": 5113,
-   "durationInFrames": 617,
+   "durationInFrames": 707,
    "sectionLabel": "الفصل الأول › رواد بين السطور",
    "chapter": {
     "index": 1,
@@ -419,22 +419,22 @@
      {
       "title": "دون مارشاند",
       "subtitle": "أول من استخدم المصطلح",
-      "atFrame": 246,
+      "atFrame": 287,
       "points": [
        {
         "text": "استخدم مصطلح إدارة المعرفة في بداية الثمانينيات كمرحلة نهائية لنظم المعلومات، من غير ما يعرّفها كعمليات مستقلة.",
-        "atFrame": 257
+        "atFrame": 305
        }
       ]
      },
      {
       "title": "كارل إيريك سفيبي",
       "subtitle": "المؤسس الحقيقي",
-      "atFrame": 521,
+      "atFrame": 587,
       "points": [
        {
         "text": "مؤسس مفهوم إدارة المعرفة الحقيقي.",
-        "atFrame": 568
+        "atFrame": 632
        }
       ]
      }
@@ -445,8 +445,8 @@
   {
    "id": "ch1-intangible",
    "type": "definition-board",
-   "from": 5730,
-   "durationInFrames": 669,
+   "from": 5820,
+   "durationInFrames": 579,
    "sectionLabel": "الفصل الأول › سفيبي وHP",
    "chapter": {
     "index": 1,
@@ -464,28 +464,28 @@
      },
      {
       "text": "براءات اختراع",
-      "atFrame": 301
+      "atFrame": 216
      },
      {
       "text": "HP · 1985",
-      "atFrame": 450
+      "atFrame": 363
      }
     ],
     "points": [
      {
       "title": "الاكتشاف",
       "text": "سفيبي اكتشف إهمال التدوين في شركته سنة 1979.",
-      "atFrame": 135
+      "atFrame": 84
      },
      {
       "title": "الفكرة",
       "text": "فطن للأصول غير الملموسة وقيمتها الحقيقية.",
-      "atFrame": 230
+      "atFrame": 156
      },
      {
       "title": "أول تطبيق عملي",
       "text": "شركة HP الأمريكية سنة 1985: شبكة أخبار HP.",
-      "atFrame": 510
+      "atFrame": 423
      }
     ]
    }
