@@ -734,7 +734,7 @@ def main():
                 if "$at" in node:
                     t = anchors.resolve(node["$at"], node["approx"])
                     local = round((t + 0.05 - start) * FPS)
-                    return max(0, min(local, dur - 10))
+                    return max(0, min(local, max(0, dur - 45)))
                 return {k: resolve_node(v) for k, v in node.items()}
             if isinstance(node, list):
                 return [resolve_node(v) for v in node]
