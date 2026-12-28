@@ -3,8 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { findSubject, listSubjects, readTimeline } from './subjects.mjs';
 
-export const MAX_ALLOWED_GAP_SEC = 18.0;
-export const WARN_GAP_SEC = 12.0;
 export const MIN_END_BUFFER_FRAMES = 30;
 
 /** Collects every numeric reveal frame (`atFrame`, `answerAtFrame`, `revealAtFrame`) inside a props tree. */
@@ -221,15 +219,10 @@ export function validateTimeline(timeline) {
     const current = sortedEvents[i];
     const next = i + 1 < sortedEvents.length ? sortedEvents[i + 1] : totalFrames;
     const gapFrames = next - current;
-    const gapSec = gapFrames / fps;
     if (gapFrames > maxGapFrames) maxGapFrames = gapFrames;
-
-    if (gapSec > MAX_ALLOWED_GAP_SEC) {
-      violations.push({ gapSec, startSec: (current / fps).toFixed(2), endSec: (next / fps).toFixed(2) });
-    } else if (gapSec > WARN_GAP_SEC) {
-      warnings.push({ gapSec, startSec: (current / fps).toFixed(2), endSec: (next / fps).toFixed(2) });
-    }
   }
+  // Visual pacing follows the natural spoken narration — no max-gap block or
+  // warning is enforced, so timelines never need fake focusMarks/beats.
 
   const semantics = validateSemantics(timeline);
   semantics.warnings.forEach((w) => warnings.push(typeof w === 'string' ? { message: w } : w));
@@ -256,7 +249,7 @@ export function validateTimelineFile(jsonPath) {
 }
 
 export function printReport(report, label = report.id) {
-  console.log(`\n=== Max-Gap Validator: ${label} ===`);
+  console.log(`\n=== Timeline Validator: ${label} ===`);
   console.log(`Duration      : ${report.totalDurationSec.toFixed(2)}s`);
   console.log(`Scenes        : ${report.totalScenes}`);
   console.log(`Visual events : ${report.totalEvents}`);
@@ -270,13 +263,8 @@ export function printReport(report, label = report.id) {
     console.error('SCENE CONTIGUITY ERRORS:');
     report.sceneGaps.forEach((g) => console.error(`   ${g}`));
   }
-  if (report.violations.length) {
-    console.error(`VIOLATIONS (> ${MAX_ALLOWED_GAP_SEC}s — RENDER BLOCKED):`);
-    report.violations.forEach((v) =>
-      console.error(`   FAIL ${v.gapSec.toFixed(2)}s gap at ${v.startSec}s -> ${v.endSec}s`),
-    );
-  } else if (!report.sceneGaps.length && !(report.semanticViolations ?? []).length) {
-    console.log(`STATUS: PASS (all semantic gaps <= ${MAX_ALLOWED_GAP_SEC}s, semantics OK)`);
+  if (!report.sceneGaps.length && !(report.semanticViolations ?? []).length) {
+    console.log(`STATUS: PASS (contiguity & semantics OK; pacing follows audio)`);
   }
 }
 

@@ -55,15 +55,13 @@ const durationSec = totalFrames / fps;
 const accent = readAccent(subject);
 const accentHex = `0x${accent.replace('#', '')}`;
 
-// 1) Quality gate: pacing is validated before any frame is rendered.
+// 1) Quality gate: scene contiguity & semantics are validated before rendering.
+// Visual pacing follows the natural spoken narration (no max-gap block).
 const pacing = validateTimeline(timeline);
 printReport(pacing, `${subject.subjectId} (${path.basename(timelineFile)})`);
-if (!pacing.passed && !(srtSynced && pacing.sceneGaps.length === 0)) {
-  console.error('\nRENDER BLOCKED by the max-gap validator.');
+if (!pacing.passed) {
+  console.error('\nRENDER BLOCKED by the timeline validator (contiguity/semantics).');
   process.exit(1);
-}
-if (srtSynced && pacing.violations.length > 0) {
-  console.log('\n[--srt-synced] Continuing render despite >10s spoken gaps (scene contiguity OK).');
 }
 
 // 2) Audio: explicit --audio, else audio/voice.{ogg,wav,mp3}, else silent video.
