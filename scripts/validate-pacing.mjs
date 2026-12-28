@@ -5,6 +5,7 @@ import { findSubject, listSubjects, readTimeline } from './subjects.mjs';
 
 export const MAX_ALLOWED_GAP_SEC = 18.0;
 export const WARN_GAP_SEC = 12.0;
+export const MIN_END_BUFFER_FRAMES = 30;
 
 /** Collects every numeric reveal frame (`atFrame`, `answerAtFrame`, `revealAtFrame`) inside a props tree. */
 function collectAtFrames(node, out) {
@@ -150,6 +151,46 @@ export function validateSemantics(timeline) {
         if (!step.title) fail(`step ${i + 1} has no title`);
       });
     }
+    // Guard 1: Prevent items from being clamped right at the end of a scene
+    // (where they stay ghosted in `future` state until the cut).
+    if (scene.durationInFrames > 90) {
+      const checkBuffer = (arr, field) => {
+        if (!Array.isArray(arr)) return;
+        arr.forEach((item, i) => {
+          if (item && typeof item === 'object' && typeof item.atFrame === 'number') {
+            const remaining = scene.durationInFrames - item.atFrame;
+            if (remaining < MIN_END_BUFFER_FRAMES) {
+              fail(
+                `${field}[${i}] ("${item.title ?? item.label ?? item.text ?? ''}") reveals only ${remaining} frames before scene end (min ${MIN_END_BUFFER_FRAMES})`,
+              );
+            }
+          }
+        });
+      };
+      for (const [key, value] of Object.entries(props)) checkBuffer(value, key);
+    }
+    // Guard 2: Enforce monotonic reveal order on sequential boards so a middle
+    // tier/step never stays ghosted after a later tier/step lights up.
+    const checkOrder = (arr, field, strict) => {
+      if (!Array.isArray(arr)) return;
+      let prev = -Infinity;
+      let prevLabel = '';
+      arr.forEach((item, i) => {
+        if (item && typeof item === 'object' && typeof item.atFrame === 'number') {
+          const label = item.title ?? item.label ?? item.text ?? `#${i + 1}`;
+          if (item.atFrame < prev) {
+            const msg = `${field}[${i}] ("${label}" @ ${item.atFrame}) reveals before "${prevLabel}" @ ${prev}`;
+            if (strict) fail(`out-of-order ${msg}`);
+            else warnings.push({ message: `Scene ${scene.id} (${scene.type}): out-of-order ${msg}` });
+          }
+          prev = item.atFrame;
+          prevLabel = label;
+        }
+      });
+    };
+    if (scene.type === 'pyramid-board') checkOrder(props.levels, 'levels', true);
+    if (scene.type === 'process-board') checkOrder(props.steps, 'steps', true);
+    if (scene.type === 'timeline-board') checkOrder(props.events, 'events', false);
     if (scene.type === 'essay-sheet' && !(props.rubric ?? []).length) {
       fail('essay-sheet needs at least one rubric group');
     }
